@@ -98,7 +98,9 @@ Development check on MuJoCo 4.0.1, development seeds 1000 to 1049 (not experimen
 - Without faults, B1 and B2 both succeeded on 50 of 50 seeds at clutter 0, 3 and 6, with a median placement error near 2 mm and no distractor moved more than 5 mm.
 - With the target moved 8 cm right after its first detection, B1 succeeded on 0 of 50 and reported success every time; B2 succeeded on 50 of 50 using 18 steps.
 
-What this means for the design: with exact perception and the current object spacing, the baselines are at the ceiling, so success rate alone will not separate methods in the standard condition. This is an open design question for the Nov 24 checkpoint.
+- Crowding does not change this. On development seeds 1000 to 1039, with the gap between objects cut from 3 cm to 0.5 cm, 11 distractors and a 20 cm by 30 cm region, B1 and B2 still succeeded on 40 of 40. The only visible effect was a distractor pushed more than 5 mm in 5 of those 40 trials.
+
+What this means for the design: with exact perception the baselines are at the ceiling however cluttered the table is, so success rate alone will not separate methods in the standard condition. Differences will have to show in the fault, noise and low-level-tool conditions, in side effects such as disturbed distractors, and in steps and cost. This is an open design question for the Nov 24 checkpoint.
 
 ## Rules enforced by tests
 
@@ -118,7 +120,7 @@ What this means for the design: with exact perception and the current object spa
 
 ## Not decided yet
 
-- Whether to make the standard task harder so it is not at the ceiling (closer spacing, a long block that fits the gripper one way, look-alike distractors).
+- Whether to change the standard task given the ceiling above. Closer spacing was tried and does not help. Candidates that target the Claude planners instead: a long block that fits the gripper one way, and look-alike distractors.
 - Which seeds are development seeds and which are experiment seeds. So far all development checks used seeds 1000 and up.
 - Fault trigger rules (when a slip or displacement fires), and the grip-strength value that counts as a slip fault.
 - Whether the low-level Claude tools map yaw into the supported range automatically or leave that to the model.
