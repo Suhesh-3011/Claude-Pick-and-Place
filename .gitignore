@@ -1,0 +1,27 @@
+# Secrets: the API key lives in .env and never enters the repo
+.env
+.env.*
+!.env.example
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+
+# Experiment outputs: transcripts, ledgers, videos. Kept out of git history.
+runs/
+outputs/
+*.gif
+*.mp4
+
+# Editors and OS
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
+MUJOCO_LOG.TXT
