@@ -17,7 +17,7 @@ The code, tests and documentation in this repository were written by Claude, wor
 
 | Date | What Claude did | What I decided |
 |---|---|---|
-| Nov 16, 2026 | Proposed the HAL design (docs/architecture.md, P1 to P5). Wrote the scaffold, HAL types and ports, the fake backend, the scene generator, the MuJoCo scene builder and their tests. | Simulator, models, budget and experiment plan. Approved the HAL proposal. |
+| Nov 16, 2026 | Proposed the HAL design (docs/architecture.md, P1 to P5). Wrote the scaffold, HAL types and ports, the fake backend, the scene generator, the MuJoCo scene builder, inverse kinematics and the MuJoCo backend, and their tests. Chose contact, control and gripper settings, listed in docs/architecture.md. | Simulator, models, budget and experiment plan. Approved the HAL proposal. |
 
 ## What this means for the results
 

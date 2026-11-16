@@ -37,6 +37,18 @@ def quat_angle(a: Quat, b: Quat) -> float:
     return 2.0 * math.acos(min(1.0, dot))
 
 
+def quat_multiply(a: Quat, b: Quat) -> Quat:
+    """Hamilton product: the rotation ``b`` followed by the rotation ``a``."""
+    aw, ax, ay, az = a
+    bw, bx, by, bz = b
+    return (
+        aw * bw - ax * bx - ay * by - az * bz,
+        aw * bx + ax * bw + ay * bz - az * by,
+        aw * by - ax * bz + ay * bw + az * bx,
+        aw * bz + ax * by - ay * bx + az * bw,
+    )
+
+
 @dataclass(frozen=True)
 class Pose:
     position: Vec3
@@ -54,6 +66,18 @@ class Pose:
     def from_yaw(cls, position: Iterable[float], yaw: float) -> Pose:
         """Upright pose rotated by ``yaw`` radians about the world z axis."""
         return cls(tuple(position), (math.cos(yaw / 2), 0.0, 0.0, math.sin(yaw / 2)))
+
+    @classmethod
+    def top_down(cls, position: Iterable[float], yaw: float = 0.0) -> Pose:
+        """Gripper pointing straight down, turned by ``yaw`` about the world z axis.
+
+        The gripper's approach axis (its local z) points along world -z. Its
+        local x axis points along (cos yaw, sin yaw, 0), and the fingers open
+        and close along its local y axis, (sin yaw, -cos yaw, 0).
+        """
+        spin: Quat = (math.cos(yaw / 2), 0.0, 0.0, math.sin(yaw / 2))
+        flip: Quat = (0.0, 1.0, 0.0, 0.0)  # half a turn about x
+        return cls(tuple(position), quat_multiply(spin, flip))
 
     @property
     def yaw(self) -> float:

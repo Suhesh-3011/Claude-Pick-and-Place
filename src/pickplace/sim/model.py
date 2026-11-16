@@ -24,8 +24,12 @@ PANDA_XML = Path(__file__).parent / "assets" / "franka_emika_panda" / "panda.xml
 ARM_JOINTS = tuple(f"joint{i}" for i in range(1, 8))
 FINGER_JOINTS = ("finger_joint1", "finger_joint2")
 HOME_ARM_QPOS = (0.0, 0.0, 0.0, -1.57079, 0.0, 1.57079, -0.7853)
+ARM_ACTUATORS = tuple(f"actuator{i}" for i in range(1, 8))
+GRIPPER_ACTUATOR = "actuator8"
+ROBOT_BODIES = (*(f"link{i}" for i in range(1, 8)), "hand", "left_finger", "right_finger")
 FINGER_OPEN = 0.04  # metres of travel per finger
 GRIPPER_CTRL_OPEN = 255.0
+GRIPPER_CTRL_CLOSED = 0.0
 
 HOME_KEY = "home"
 GRASP_SITE = "grasp"  # midway between the fingertip pads
@@ -45,6 +49,10 @@ FLOOR_DROP = 0.75
 OBJECT_FRICTION = (1.0, 0.005, 0.0001)
 OBJECT_CONDIM = 4
 IMPRATIO = 10.0
+# The Menagerie gripper squeezes a 4 cm object with about 1 N per finger, which
+# drops it in a fast move. A real Franka hand grips with tens of newtons, so the
+# gripper actuator's gains are multiplied by this factor (about 10 N per finger).
+GRIP_GAIN_SCALE = 10.0
 
 COLOR_RGBA = {
     "red": (0.84, 0.15, 0.16, 1.0),
@@ -169,6 +177,15 @@ def build_spec(scene: SceneSpec) -> mujoco.MjSpec:
         pos=list(CAMERA_EYE),
         quat=_look_at_quat(CAMERA_EYE, CAMERA_TARGET),
     )
+    # A real Franka's controller cancels the arm's own weight. Do the same here,
+    # otherwise the position-controlled joints sag by a few millimetres.
+    for name in ROBOT_BODIES:
+        spec.body(name).gravcomp = 1.0
+    gripper = spec.actuator(GRIPPER_ACTUATOR)
+    gainprm, biasprm = gripper.gainprm.copy(), gripper.biasprm.copy()
+    gainprm[0] *= GRIP_GAIN_SCALE
+    biasprm[1:3] *= GRIP_GAIN_SCALE
+    gripper.gainprm, gripper.biasprm = gainprm, biasprm
     spec.body("hand").add_site(
         name=GRASP_SITE, pos=[0.0, 0.0, GRASP_SITE_OFFSET], size=[0.004, 0.0, 0.0], group=4
     )

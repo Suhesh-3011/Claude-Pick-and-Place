@@ -10,7 +10,7 @@ Status: accepted on Nov 16, 2026 as the working design. Numeric defaults can cha
 | P2 | **Four ports, three audiences.** `RobotHAL` and `Perception` go to planners, `GroundTruth` to the referee, `FaultPort` to the fault injector. | Failure labels come from simulator state, not from the planner's own report. Splitting the ports makes that structural: planner code is never handed true poses. |
 | P3 | **Perception errors above the HAL, physical faults below.** Pose noise and wrong-pose faults are wrappers around `Perception`. Slips and moved objects go through `FaultPort`. | Noise is then identical for every method by construction, and testable without a simulator. |
 | P4 | **Scenes are data.** The generator emits a `SceneSpec`; a backend builds its world from it. Experiment scenes are saved as JSON and committed with the pre-registration. | Every method provably gets the same scene, and results do not depend on the generator code staying unchanged. |
-| P5 | **Time limits in simulator seconds.** Wall time is recorded but never decides an outcome. | The same trial gives the same result on a laptop and in CI. |
+| P5 | **Time limits in simulator seconds.** Wall time is recorded but never decides an outcome. | Outcomes do not depend on how fast or how busy the machine is. |
 
 ## Layers
 
@@ -60,22 +60,41 @@ Contact settings chosen for grasping (tunable until Nov 24): elliptic friction c
 
 Measured on MuJoCo 4.0.1, seed 0 at clutter 6: objects stay within 0.02 mm of their scene position over 60 simulated seconds. Cylinders resting on a flat face jitter at about 0.2 mm/s without moving anywhere, so the "at rest" speed threshold must sit above that.
 
+## Motion in MuJoCo
+
+`MuJoCoBackend` in `src/pickplace/sim/backend.py` implements all four ports on one simulation.
+
+- **`move_ee`** draws a straight line from the current commanded pose to the target and walks a waypoint along it with a minimum-jerk profile, so `speed` is the average speed. At 100 Hz it takes one damped-least-squares IK step toward the waypoint (`sim/ik.py`) and sends the joint angles to the Panda's position actuators. The spare seventh degree of freedom pulls gently toward the home posture.
+- **Statuses.** `out_of_workspace`: the target is outside the allowed box; nothing moves. `unreachable`: IK cannot solve the target from the current posture; nothing moves. `timeout`: the arm did not arrive within the time limit, for example because something is in the way; the arm then holds wherever it actually is instead of continuing to push. `reached`: within 1 mm and 0.02 rad of the target with the arm stopped.
+- **Gravity compensation** is switched on for the robot's bodies, as a real Franka's controller does. Without it the arm sags by a few millimetres.
+- **Gripper.** `close_gripper` reports `holding` when the fingers stop more than 5 mm apart. The Menagerie gripper squeezes with about 1 N per finger, which drops a 50 g object in a fast move, so its gains are multiplied by 10 in code (about 10 N per finger, closer to a real Franka hand). `set_grip_strength` scales those gains for fault injection.
+- **Known limit: wrist yaw.** IK is local, so a top-down target whose yaw is more than about 90 degrees from the home yaw can be `unreachable` because the wrist joint would have to cross its limit. The gripper is symmetric, so every grasp has an equivalent yaw inside that range (0 to pi). The grasp planner must choose it.
+- **Determinism.** No randomness and no wall-clock time are involved. On one machine the same commands give bit-identical state, which is tested. Across machines the last bits of floating-point results can differ, so outcomes should agree but are not guaranteed to be bit-identical.
+
+Development checks on MuJoCo 4.0.1 (these exercise the backend; they are not experimental results and not a baseline):
+
+- 150 of 150 random free-space moves with yaw inside the supported range reached their target, each within 1 mm.
+- A fixed test script (move over the target, descend, close, lift, carry, lower, open) placed the target within 5.1 mm of the zone centre on seeds 0 to 29 at clutter 0, 3 and 6. The script has no collision avoidance and nudged a distractor on one of those seeds.
+- A trial of about 10 simulated seconds runs in under half a second of wall time.
+
 ## Rules enforced by tests
 
 - No module outside `pickplace/sim` imports `mujoco` (`tests/unit/test_import_boundary.py`).
 - The same seed gives a byte-identical scene, checked against a stored hash.
 - The fake backend implements all four ports, so everything above the HAL is tested without MuJoCo.
 - In MuJoCo, objects settle where the scene put them, touch only the table, and two runs of the same scene give bit-identical state (`tests/sim/test_model.py`).
+- The MuJoCo backend implements all four ports; each motion status, the gripper, both fault hooks, reset and repeatability are covered (`tests/sim/test_backend.py`, `tests/sim/test_ik.py`).
 
 ## Backends
 
 | Backend | Purpose | State |
 |---|---|---|
 | `pickplace.hal.fake.FakeBackend` | Fast deterministic tests. Kinematic, no collisions, not physics. Never used for results. | done |
-| `pickplace.sim` (MuJoCo 4.0.1, Franka Panda from MuJoCo Menagerie) | All experiments | scene model done (`sim/model.py`); the four ports, IK and motion are not built yet |
+| `pickplace.sim.backend.MuJoCoBackend` (MuJoCo 4.0.1, Franka Panda from MuJoCo Menagerie) | All experiments | done: all four ports, tested |
 
 ## Not decided yet
 
-- Fault trigger rules (when a slip or displacement fires).
+- Fault trigger rules (when a slip or displacement fires), and the grip-strength value that counts as a slip fault.
+- Whether the low-level Claude tools map yaw into the supported range automatically or leave that to the model.
 - Tool schemas shown to Claude, and units and rounding in tool results.
 - Exact tolerances for "reached" and "at rest": set from the pilot, frozen Nov 24.

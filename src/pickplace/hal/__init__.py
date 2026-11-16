@@ -21,6 +21,7 @@ from pickplace.hal.types import (
     Vec3,
     Workspace,
     quat_angle,
+    quat_multiply,
 )
 
 __all__ = [
@@ -42,4 +43,5 @@ __all__ = [
     "Vec3",
     "Workspace",
     "quat_angle",
+    "quat_multiply",
 ]

@@ -4,7 +4,7 @@ from dataclasses import asdict
 
 import pytest
 
-from pickplace.hal import Detection, Pose, Workspace, quat_angle
+from pickplace.hal import Detection, Pose, Workspace, quat_angle, quat_multiply
 
 
 def test_pose_coerces_to_float_tuples():
@@ -58,3 +58,26 @@ def test_types_are_json_serialisable():
     restored = json.loads(json.dumps(asdict(detection)))
     assert restored["name"] == "red_cube"
     assert restored["pose"]["position"] == [0.5, 0.1, 0.02]
+
+
+def rotate(quat, vector):
+    """Rotate a vector by a unit quaternion, using only quat_multiply."""
+    w, x, y, z = quat
+    rotated = quat_multiply(quat_multiply(quat, (0.0, *vector)), (w, -x, -y, -z))
+    return rotated[1:]
+
+
+@pytest.mark.parametrize("yaw", [0.0, 0.6, math.pi / 2, -2.0])
+def test_top_down_axes(yaw):
+    quat = Pose.top_down((0, 0, 0), yaw).quaternion
+    assert rotate(quat, (0, 0, 1)) == pytest.approx((0, 0, -1), abs=1e-12)
+    assert rotate(quat, (1, 0, 0)) == pytest.approx((math.cos(yaw), math.sin(yaw), 0), abs=1e-12)
+    assert rotate(quat, (0, 1, 0)) == pytest.approx((math.sin(yaw), -math.cos(yaw), 0), abs=1e-12)
+
+
+def test_quat_multiply_composes_rotations():
+    quarter = Pose.from_yaw((0, 0, 0), math.pi / 2).quaternion
+    half = quat_multiply(quarter, quarter)
+    assert quat_angle(half, Pose.from_yaw((0, 0, 0), math.pi).quaternion) == pytest.approx(
+        0, abs=1e-7
+    )
