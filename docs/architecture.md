@@ -33,7 +33,7 @@ Defined in `src/pickplace/hal/interface.py`; data types in `src/pickplace/hal/ty
 | Port | Methods | Given to |
 |---|---|---|
 | `RobotHAL` | `reset`, `get_state`, `move_ee`, `open_gripper`, `close_gripper`, `wait` | planners |
-| `Perception` | `detect` | planners |
+| `Perception` | `detect` (name, pose, size and shape of each object) | planners |
 | `GroundTruth` | `object_states`, `contacts` | success checker, failure labeller |
 | `FaultPort` | `displace_object`, `set_grip_strength` | fault injector |
 
@@ -77,12 +77,36 @@ Development checks on MuJoCo 4.0.1 (these exercise the backend; they are not exp
 - A fixed test script (move over the target, descend, close, lift, carry, lower, open) placed the target within 5.1 mm of the zone centre on seeds 0 to 29 at clutter 0, 3 and 6. The script has no collision avoidance and nudged a distractor on one of those seeds.
 - A trial of about 10 simulated seconds runs in under half a second of wall time.
 
+## Actions, baselines and the referee
+
+**Task** (`pickplace/task.py`). What a planner is told: the target's name, the zone, the tolerance, the table height and the step budget. It contains no object poses.
+
+**Actions** (`pickplace/skills/actions.py`). The six high-level actions shared by the baselines and the high-level Claude tools: `detect`, `plan_grasp`, `move_to`, `grasp`, `release`, `verify`. Each call uses one step of the trial's budget and is logged; when the budget is used up the next call raises and nothing moves. `Actions` holds only the robot and perception ports, so `verify` re-detects through perception and can be wrong when perception is wrong.
+
+**Grasp planner** (`pickplace/skills/grasp.py`). Top-down grasps from detections. For a box it considers the two ways of closing on parallel faces; for a cylinder, every 15 degrees. It keeps the options the gripper can span and picks the one whose open fingers are clear of the other detected objects, preferring the yaw nearest home once clearance is sufficient. Yaw is always in 0 to pi.
+
+**Baselines** (`pickplace/baselines/scripted.py`). One fixed sequence: detect, plan_grasp, move above, descend, grasp, lift, carry, lower, release, retreat (10 steps).
+- B1 runs it once, open loop, and always reports success because it checks nothing.
+- B2 checks every result, adds `verify` (11 steps), and starts over when a move, the grasp or the verification fails, up to 3 retries inside the same budget. If it gives up it says so.
+
+**Referee** (`pickplace/eval/success.py`). After a 1 s settle, a trial succeeds when the target's centre is within tolerance of the zone centre in the table plane, the target is at rest (under 5 mm/s and 0.1 rad/s), and it is touching the table and not the robot. Only ground truth is read.
+
+**Trial runner** (`pickplace/eval/trial.py`). `run_trial(backend, scene, planner)` resets, runs the planner on `Actions`, settles, asks the referee, and records steps, attempts, simulated time, whether the planner's claim was false, and how far the most-disturbed distractor moved. The robot and perception ports can be swapped for wrappers (noise, faults) without touching planner or referee.
+
+Development check on MuJoCo 4.0.1, development seeds 1000 to 1049 (not experiment seeds, not results):
+
+- Without faults, B1 and B2 both succeeded on 50 of 50 seeds at clutter 0, 3 and 6, with a median placement error near 2 mm and no distractor moved more than 5 mm.
+- With the target moved 8 cm right after its first detection, B1 succeeded on 0 of 50 and reported success every time; B2 succeeded on 50 of 50 using 18 steps.
+
+What this means for the design: with exact perception and the current object spacing, the baselines are at the ceiling, so success rate alone will not separate methods in the standard condition. This is an open design question for the Nov 24 checkpoint.
+
 ## Rules enforced by tests
 
 - No module outside `pickplace/sim` imports `mujoco` (`tests/unit/test_import_boundary.py`).
 - The same seed gives a byte-identical scene, checked against a stored hash.
 - The fake backend implements all four ports, so everything above the HAL is tested without MuJoCo.
 - In MuJoCo, objects settle where the scene put them, touch only the table, and two runs of the same scene give bit-identical state (`tests/sim/test_model.py`).
+- Each action costs exactly one step, the budget is enforced, B1 and B2 complete the task on both backends, and B2 recovers from a moved object where B1 does not (`tests/unit/test_actions_and_baselines.py`, `tests/sim/test_baselines.py`).
 - The MuJoCo backend implements all four ports; each motion status, the gripper, both fault hooks, reset and repeatability are covered (`tests/sim/test_backend.py`, `tests/sim/test_ik.py`).
 
 ## Backends
@@ -94,6 +118,8 @@ Development checks on MuJoCo 4.0.1 (these exercise the backend; they are not exp
 
 ## Not decided yet
 
+- Whether to make the standard task harder so it is not at the ceiling (closer spacing, a long block that fits the gripper one way, look-alike distractors).
+- Which seeds are development seeds and which are experiment seeds. So far all development checks used seeds 1000 and up.
 - Fault trigger rules (when a slip or displacement fires), and the grip-strength value that counts as a slip fault.
 - Whether the low-level Claude tools map yaw into the supported range automatically or leave that to the model.
 - Tool schemas shown to Claude, and units and rounding in tool results.

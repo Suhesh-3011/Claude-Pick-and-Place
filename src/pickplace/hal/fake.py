@@ -147,7 +147,7 @@ class FakeBackend:
 
     def detect(self) -> list[Detection]:
         return [
-            Detection(name=name, pose=body.pose, size=body.spec.size)
+            Detection(name=name, pose=body.pose, size=body.spec.size, shape=body.spec.shape)
             for name, body in sorted(self._bodies.items())
         ]
 

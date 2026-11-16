@@ -3,8 +3,8 @@
 Can a language model plan robot manipulation as well as a classical pipeline, and where does it break? This project puts Claude in charge of a simulated Franka Panda arm through a small set of tools and compares it, on identical scenes, with a scripted inverse-kinematics baseline.
 
 > **Status (Nov 16, 2026): early build. There are no experimental results yet.**
-> Done: hardware abstraction layer, an in-memory test backend, the seeded scene generator, and the MuJoCo backend (Panda arm with inverse kinematics, gripper, perception, ground truth and fault hooks), with tests and CI.
-> Not done: baselines, success checker, the Claude planner, fault injector, every experiment.
+> Done: hardware abstraction layer, an in-memory test backend, the seeded scene generator, the MuJoCo backend (Panda arm with inverse kinematics, gripper, perception, ground truth and fault hooks), the shared action layer, the grasp planner, baselines B1 and B2, and the success referee, with tests and CI.
+> Not done: the Claude planner, fault injector, pose noise, the experiment runner, every experiment.
 
 ## Research question
 
@@ -49,6 +49,9 @@ Planners never touch the simulator. They talk to a hardware abstraction layer (H
 src/pickplace/
   hal/      types, the four ports, an in-memory fake backend     no mujoco
   scene/    scenes as data and the seeded generator              no mujoco
+  skills/   the six shared actions and the grasp planner          no mujoco
+  baselines/ B1 and B2                                            no mujoco
+  eval/     success referee and the trial runner                  no mujoco
   sim/      MuJoCo backend: model, inverse kinematics, motion    the only package importing mujoco
             assets/franka_emika_panda/   Panda model from MuJoCo Menagerie (Apache 2.0)
 tests/unit/ runs anywhere, no simulator needed

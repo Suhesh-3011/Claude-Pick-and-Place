@@ -184,7 +184,12 @@ class MuJoCoBackend:
     def detect(self) -> list[Detection]:
         """Oracle perception: the simulator's true poses."""
         return [
-            Detection(name=name, pose=self._body_pose(name), size=self._scene.object(name).size)
+            Detection(
+                name=name,
+                pose=self._body_pose(name),
+                size=self._scene.object(name).size,
+                shape=self._scene.object(name).shape,
+            )
             for name in sorted(self._bodies)
         ]
 

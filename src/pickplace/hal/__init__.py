@@ -3,6 +3,7 @@
 from pickplace.hal.interface import (
     DEFAULT_SPEED,
     DEFAULT_TIMEOUT,
+    Backend,
     FaultPort,
     GroundTruth,
     Perception,
@@ -27,6 +28,7 @@ from pickplace.hal.types import (
 __all__ = [
     "DEFAULT_SPEED",
     "DEFAULT_TIMEOUT",
+    "Backend",
     "Contact",
     "Detection",
     "FaultPort",

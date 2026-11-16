@@ -142,6 +142,7 @@ class Detection:
     name: str  # unique label, e.g. "red_cube"
     pose: Pose
     size: Vec3  # bounding-box extents in the object's own frame, metres
+    shape: str = "box"  # "box" or "cylinder"
 
 
 @dataclass(frozen=True)
