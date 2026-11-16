@@ -3,8 +3,8 @@
 Can a language model plan robot manipulation as well as a classical pipeline, and where does it break? This project puts Claude in charge of a simulated Franka Panda arm through a small set of tools and compares it, on identical scenes, with a scripted inverse-kinematics baseline.
 
 > **Status (Nov 16, 2026): early build. There are no experimental results yet.**
-> Done: hardware abstraction layer, an in-memory test backend, the seeded scene generator, tests and CI.
-> Not done: the MuJoCo backend, baselines, the Claude planner, every experiment.
+> Done: hardware abstraction layer, an in-memory test backend, the seeded scene generator, the MuJoCo scene (Panda, table, objects), tests and CI.
+> Not done: robot motion in MuJoCo, baselines, the Claude planner, every experiment.
 
 ## Research question
 
@@ -49,8 +49,10 @@ Planners never touch the simulator. They talk to a hardware abstraction layer (H
 src/pickplace/
   hal/      types, the four ports, an in-memory fake backend     no mujoco
   scene/    scenes as data and the seeded generator              no mujoco
-  sim/      MuJoCo backend                                       not built yet
+  sim/      MuJoCo model built from a scene, viewer              motion not built yet
+            assets/franka_emika_panda/   Panda model from MuJoCo Menagerie (Apache 2.0)
 tests/unit/ runs anywhere, no simulator needed
+tests/sim/  needs mujoco==4.0.1
 docs/       architecture, pre-registration, failure analysis, how Claude was used
 ```
 
@@ -64,13 +66,18 @@ python -m venv .venv
 python -m pip install -e ".[dev,sim]"
 pytest
 python -m pickplace.scene --seed 0 --clutter 3
+python -m pickplace.sim.view --seed 0 --clutter 6
 ```
 
-The last command prints one generated scene as JSON. The same seed always gives the same bytes.
+The scene command prints one generated scene as JSON; the same seed always gives the same bytes. The view command opens that scene in the MuJoCo viewer with the arm holding its home pose.
 
 ## How Claude was used
 
 Claude is both the subject of the study (the planner under test) and the main author of the code. The details, including what was decided by a human, are in [docs/claude-usage.md](docs/claude-usage.md).
+
+## Third-party assets
+
+The Franka Emika Panda model in `src/pickplace/sim/assets/franka_emika_panda` is copied unmodified from [MuJoCo Menagerie](https://github.com/google-deepmind/mujoco_menagerie) under the Apache 2.0 licence. The exact commit is recorded in `SOURCE.md` in that folder.
 
 ## Known limitations
 

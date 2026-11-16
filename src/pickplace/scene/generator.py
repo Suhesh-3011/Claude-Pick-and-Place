@@ -46,7 +46,8 @@ _ROUND = 4  # decimals: 0.1 mm and 0.0001 rad
 class SceneConfig:
     """Scene layout parameters. Tunable until the Nov 24 checkpoint, then frozen."""
 
-    table: TableSpec = TableSpec(center_x=0.5, center_y=0.0, size_x=0.6, size_y=0.8, height=0.0)
+    # The robot base (world origin) stands on the same table top as the objects.
+    table: TableSpec = TableSpec(center_x=0.35, center_y=0.0, size_x=1.1, size_y=1.0, height=0.0)
     region_x: tuple[float, float] = (0.35, 0.65)  # where object and zone centres may fall
     region_y: tuple[float, float] = (-0.25, 0.25)
     clearance: float = 0.03  # minimum gap between object footprints, room for a finger

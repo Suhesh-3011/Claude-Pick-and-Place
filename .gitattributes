@@ -1,0 +1,4 @@
+# Keep model assets byte-identical on every platform
+*.obj -text
+*.stl binary
+*.png binary

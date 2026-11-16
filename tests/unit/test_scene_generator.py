@@ -23,7 +23,7 @@ def test_golden_scene_is_unchanged():
     # Guards against accidental changes to the generator. If you change the
     # generator or its defaults on purpose (allowed until Nov 24), update the hash.
     digest = hashlib.sha256(generate_scene(0, 6).to_json().encode()).hexdigest()
-    assert digest == "53021b64b1e25f178b55acaff3ee65442b3c7b29cd0fb9632cb248a8c9813b80"
+    assert digest == "1291efa4b14c6ae0dbd5a43fb253c63ebea968e26cca8135996b0ccd56357c08"
 
 
 @pytest.mark.parametrize("clutter", CLUTTER_LEVELS)

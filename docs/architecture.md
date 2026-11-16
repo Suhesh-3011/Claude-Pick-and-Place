@@ -52,18 +52,27 @@ Conventions every backend follows:
 
 Current defaults (tunable until Nov 24): objects are 4 cm cubes and 4 cm by 5 cm cylinders in six colours; centres fall in a 30 cm by 50 cm region in front of the robot; footprints are at least 3 cm apart; the target starts at least 15 cm from the zone.
 
+## The MuJoCo scene
+
+`build_model(scene)` in `src/pickplace/sim/model.py` loads the Panda description unmodified and adds everything else in code: the table (its top is the plane the robot stands on), a floor 0.75 m below, one free body per object, a marker for the zone, a `grasp` site midway between the fingertip pads, lights and an `overview` camera. A `home` keyframe puts the arm in its home pose with the gripper open and every object where the scene says.
+
+Contact settings chosen for grasping (tunable until Nov 24): elliptic friction cones with `impratio` 10, object and table friction 1.0, torsional friction enabled on objects.
+
+Measured on MuJoCo 4.0.1, seed 0 at clutter 6: objects stay within 0.02 mm of their scene position over 60 simulated seconds. Cylinders resting on a flat face jitter at about 0.2 mm/s without moving anywhere, so the "at rest" speed threshold must sit above that.
+
 ## Rules enforced by tests
 
 - No module outside `pickplace/sim` imports `mujoco` (`tests/unit/test_import_boundary.py`).
 - The same seed gives a byte-identical scene, checked against a stored hash.
 - The fake backend implements all four ports, so everything above the HAL is tested without MuJoCo.
+- In MuJoCo, objects settle where the scene put them, touch only the table, and two runs of the same scene give bit-identical state (`tests/sim/test_model.py`).
 
 ## Backends
 
 | Backend | Purpose | State |
 |---|---|---|
 | `pickplace.hal.fake.FakeBackend` | Fast deterministic tests. Kinematic, no collisions, not physics. Never used for results. | done |
-| `pickplace.sim` (MuJoCo 4.0.1, Franka Panda from MuJoCo Menagerie) | All experiments | not built yet |
+| `pickplace.sim` (MuJoCo 4.0.1, Franka Panda from MuJoCo Menagerie) | All experiments | scene model done (`sim/model.py`); the four ports, IK and motion are not built yet |
 
 ## Not decided yet
 
