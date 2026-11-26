@@ -21,6 +21,8 @@ The code, tests and documentation in this repository were written by Claude, wor
 
 | Nov 16, 2026 (session 1, continued) | Wrote the action layer, grasp planner, baselines B1 and B2, the success referee and the trial runner. Suggested design changes; applied only the ones with no downside (neighbour-aware grasps, recording distractor displacement). | Approved the at-rest, success, B2 retry and step-counting rules. Asked that suggestions be applied only where they are a sure improvement. |
 
+| Nov 26, 2026 (session 2) | Wrote the Claude planner: tool schemas (proposed), the tool-use loop, the real and mock API clients, prices, the cost ledger with per-bucket caps, JSONL transcripts, the resumable runner and its command line, and their tests. No paid API call was made. | |
+
 ## What this means for the results
 
 Because the same model family wrote the evaluation code and is being evaluated, the safeguards are structural rather than a matter of trust: outcome labels come from simulator state through a port the planner cannot access, every method runs on identical frozen scenes, and the analysis plan is committed before any experiment runs.
