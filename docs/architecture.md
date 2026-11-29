@@ -102,6 +102,35 @@ Development check on MuJoCo 4.0.1, development seeds 1000 to 1049 (not experimen
 
 What this means for the design: with exact perception the baselines are at the ceiling however cluttered the table is, so success rate alone will not separate methods in the standard condition. Differences will have to show in the fault, noise and low-level-tool conditions, in side effects such as disturbed distractors, and in steps and cost. This is an open design question for the Nov 24 checkpoint.
 
+## Claude planner (method C-high)
+
+Code in `src/pickplace/llm/`. Nothing there imports mujoco or needs the network; the real API client imports the `anthropic` package only when it is built (`pip install -e .[claude]`).
+
+**Tools** (`llm/tools.py`, status: proposed Nov 26). Six tools map one to one onto `Actions` (`detect`, `plan_grasp`, `move_to`, `grasp`, `release`, `verify`), so a Claude step and a baseline step are the same thing and share one budget. A seventh, `finish`, ends the trial, says whether Claude believes it succeeded, and costs no step. Tool results are compact JSON text, never images: lengths in metres rounded to 1 mm, angles in radians rounded to 3 decimals, and `steps_left` on every result. A failed action comes back as an error result and still uses its step; an unknown tool name uses no step.
+
+**The loop** (`llm/planner.py`). One trial is one conversation: a fixed system prompt (identical for every trial), the tools, and a first message with the task (target name, zone, tolerance, table height, step budget; no object poses). The conversation ends when Claude calls `finish`, when the step budget runs out, after 30 turns, when Claude stops calling tools twice in a row, or when the trial's own cost reaches its cap. The reason is recorded. Every transcript records a short hash of the system prompt and tools (`prompt_version`), so results can be tied to the exact prompt.
+
+**Cost controls.**
+
+| Control | Where |
+|---|---|
+| Prices per model; a model with no listed price is refused before any call | `llm/prices.py` |
+| Ledger file `runs/ledger.json`, saved after every call; buckets `dev` $1.00, `haiku` $3.50, `sonnet` $4.00, `reserve` $1.50, total $10 | `llm/ledger.py` |
+| A trial starts only if its bucket and the total both have room for a whole trial at its cap (Haiku $0.05, Sonnet $0.50) | `Ledger.reserve` |
+| A trial stops once its own cost reaches that cap | `ClaudePlanner.run` |
+| At most 30 turns and 1024 output tokens per response | `ClaudePlanner` |
+| Prompt caching: system prompt, tools and the conversation so far are marked on every request | `ClaudePlanner._request` |
+| Finished trials are files; a rerun skips them | `eval/runner.py` |
+| Free mock client for CI and development, with its own ledger file | `llm/client.py`, `run.py` |
+
+Caching note: very short prompts are not cached by the API. The system prompt and tools are about 1,000 tokens, which may be below the minimum for Haiku, so most of the saving is expected from caching the growing conversation. The pilot measures this; nothing here assumes it.
+
+**Mock client.** `MockClient` answers requests with a policy function and never touches the network. `ScriptedPolicy` does the task correctly through the tools, following B2's sequence. It proves the loop and the tools work end to end, including in MuJoCo, where 1 mm rounding in tool results is still precise enough to place the target. Its token counts are rough estimates (4 characters per token), never measurements.
+
+## Running trials
+
+`python -m pickplace.run` runs any mix of B1, B2 and C-high over seeds and clutter levels in MuJoCo (`eval/runner.py`). Each trial is saved as `results/<trial id>.json`, and each Claude trial also as `transcripts/<trial id>.jsonl` with every request, response, tool result and the token usage of every call. A trial whose result file exists is skipped. Claude is called for real only with `--real`. Seeds below 1000 are refused: they are kept for the experiments, so nothing is developed or tuned on them.
+
 ## Rules enforced by tests
 
 - No module outside `pickplace/sim` imports `mujoco` (`tests/unit/test_import_boundary.py`).
@@ -109,6 +138,7 @@ What this means for the design: with exact perception the baselines are at the c
 - The fake backend implements all four ports, so everything above the HAL is tested without MuJoCo.
 - In MuJoCo, objects settle where the scene put them, touch only the table, and two runs of the same scene give bit-identical state (`tests/sim/test_model.py`).
 - Each action costs exactly one step, the budget is enforced, B1 and B2 complete the task on both backends, and B2 recovers from a moved object where B1 does not (`tests/unit/test_actions_and_baselines.py`, `tests/sim/test_baselines.py`).
+- The Claude planner: prices and long-prompt pricing, ledger caps and persistence, refusal before any call when a bucket is full, the trial cost cap, turn limit, budget exhaustion, cache markers, and that the task prompt contains no object poses. The mock planner completes the task on both backends, and the runner resumes without re-running or re-paying for a trial (`tests/unit/test_llm.py`, `tests/unit/test_runner.py`, `tests/sim/test_claude_mock.py`).
 - The MuJoCo backend implements all four ports; each motion status, the gripper, both fault hooks, reset and repeatability are covered (`tests/sim/test_backend.py`, `tests/sim/test_ik.py`).
 
 ## Backends
@@ -121,8 +151,8 @@ What this means for the design: with exact perception the baselines are at the c
 ## Not decided yet
 
 - Whether to change the standard task given the ceiling above. Closer spacing was tried and does not help. Candidates that target the Claude planners instead: a long block that fits the gripper one way, and look-alike distractors.
-- Which seeds are development seeds and which are experiment seeds. So far all development checks used seeds 1000 and up.
+- Which seeds are development seeds and which are experiment seeds. The runner already refuses seeds below 1000 (proposed: experiment seeds are 0 to 999).
 - Fault trigger rules (when a slip or displacement fires), and the grip-strength value that counts as a slip fault.
+- Approval of the high-level tool schemas and the units and rounding in tool results (proposed above).
 - Whether the low-level Claude tools map yaw into the supported range automatically or leave that to the model.
-- Tool schemas shown to Claude, and units and rounding in tool results.
 - Exact tolerances for "reached" and "at rest": set from the pilot, frozen Nov 24.

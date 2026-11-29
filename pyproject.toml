@@ -13,6 +13,8 @@ dependencies = []
 [project.optional-dependencies]
 # The simulator backend. Everything outside src/pickplace/sim runs without it.
 sim = ["mujoco==4.0.1", "numpy>=1.26"]
+# The real Claude API. Not needed for tests: CI uses the mock client.
+claude = ["anthropic>=0.40"]
 dev = ["pytest>=8", "ruff>=0.6"]
 
 [tool.setuptools.packages.find]

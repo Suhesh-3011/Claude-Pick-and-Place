@@ -52,6 +52,7 @@ src/pickplace/
   skills/   the six shared actions and the grasp planner          no mujoco
   baselines/ B1 and B2                                            no mujoco
   eval/     success referee and the trial runner                  no mujoco
+  llm/      Claude planner: tools, tool-use loop, API and mock clients, prices, cost ledger
   sim/      MuJoCo backend: model, inverse kinematics, motion    the only package importing mujoco
             assets/franka_emika_panda/   Panda model from MuJoCo Menagerie (Apache 2.0)
 tests/unit/ runs anywhere, no simulator needed
@@ -66,11 +67,14 @@ Windows Command Prompt, Python 3.11:
 ```bat
 python -m venv .venv
 .venv\Scripts\activate
-python -m pip install -e ".[dev,sim]"
+python -m pip install -e ".[dev,sim,claude]"
 pytest
 python -m pickplace.scene --seed 0 --clutter 3
 python -m pickplace.sim.view --seed 0 --clutter 6
+python -m pickplace.run --methods B1 B2 C-high --seeds 1000-1002 --clutter 0 3 6
 ```
+
+The last command runs the baselines and a free mock of the Claude planner. Add `--real` to call the API: that needs `ANTHROPIC_API_KEY` in a `.env` file (copy `.env.example`) and charges `runs/ledger.json`, which refuses to start a trial once its budget bucket is full.
 
 The scene command prints one generated scene as JSON; the same seed always gives the same bytes. The view command opens that scene in the MuJoCo viewer with the arm holding its home pose.
 
