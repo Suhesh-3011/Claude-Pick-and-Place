@@ -1,10 +1,10 @@
 # Pre-registration
 
-Status: PROPOSED (Nov 30, 2026). It is frozen by committing it with the status line changed, before any experiment trial is run. The experiment command refuses to run until then. After the freeze, this file changes only through dated amendments at the bottom.
+Status: FROZEN (Nov 30, 2026), before any experiment trial was run. After the freeze, this file changes only through dated amendments at the bottom. The user delegated the final approval to Claude to save time ("Do the appropriate ones"), after the pilot and the Sonnet cost check.
 
 ## 0. What was seen before this was written
 
-Only development seeds (1000 and above) have been run. The pilot on Nov 29 ran B1, B2 and C-high (Haiku 5.5) on seeds 1000 to 1006 at clutter 0, 3 and 6 in the standard condition: every method succeeded on all 21 scenes. In 2 of 21 Haiku trials, Claude moved sideways straight from grasp height instead of lifting first, and in one of them pushed another object 69 mm. Mock runs (a scripted stand-in for Claude, no API) were used to check that the fault and noise conditions work. No Claude trial has been run under any fault, noise or C-low condition. Hypothesis H1b below was formed after seeing the pilot and is marked as such.
+Only development seeds (1000 and above) have been run. The pilot on Nov 29 ran B1, B2 and C-high (Haiku 5.5) on seeds 1000 to 1006 at clutter 0, 3 and 6 in the standard condition: every method succeeded on all 21 scenes. In 2 of 21 Haiku trials, Claude moved sideways straight from grasp height instead of lifting first, and in one of them pushed another object 69 mm. On Nov 30, three Sonnet 5.5 trials (seeds 1000-1002, clutter 3) succeeded in 11 steps each, to measure cost. Mock runs (a scripted stand-in for Claude, no API) were used to check that the fault and noise conditions work. No Claude trial has been run under any fault, noise or C-low condition. Hypothesis H1b below was formed after seeing the pilot and is marked as such.
 
 ## 1. Hypotheses
 
@@ -76,7 +76,7 @@ No trial is excluded or rerun because of its outcome. A trial may be rerun only 
 
 ## 9. Budget
 
-Hard cap $10 (also set in the API console). Buckets: dev $1.00, haiku $3.50, sonnet $4.00, reserve $1.50. Pilot measurement: Haiku C-high $0.0009 per trial (max $0.0011). Estimates: Haiku experiments about $0.80; Sonnet about $0.018 per trial, about $2.70 for 150 trials. Before the Sonnet run, three Sonnet trials on development seeds measure its real cost. If Sonnet costs more than the bucket allows, Sonnet trials are cut from the end of each experiment's seed list, E3 first.
+Hard cap $10 (also set in the API console). Buckets: dev $1.00, haiku $3.50, sonnet $4.00, reserve $1.50. Measured on development seeds: Haiku C-high $0.0009 per trial (21 trials, max $0.0011); Sonnet C-high $0.0178 per trial (3 trials, $0.0161 to $0.0199). Estimates from these: Haiku experiments about $0.80, Sonnet about $2.70 for 150 trials; fault trials may cost more. Spent before the freeze: $0.089. If Sonnet costs more than the bucket allows, Sonnet trials are cut from the end of each experiment's seed list, E3 first.
 
 ## Amendments
 
