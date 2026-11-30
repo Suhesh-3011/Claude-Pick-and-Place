@@ -26,7 +26,7 @@ from typing import Any, Protocol
 
 from pickplace.llm.ledger import Ledger
 from pickplace.llm.prices import Usage, cost, price_for
-from pickplace.llm.tools import HIGH_LEVEL_TOOLS, execute
+from pickplace.llm.tools import HIGH_LEVEL_TOOLS, LOW_LEVEL_PROMPT, LOW_LEVEL_TOOLS, execute
 from pickplace.planner import PlannerReport
 from pickplace.skills.actions import Actions, BudgetExhausted
 from pickplace.task import Task
@@ -58,9 +58,9 @@ DEFAULT_MAX_TOKENS = 1024
 DEFAULT_TRIAL_CAP = {"claude-haiku-5-5": 0.05, "claude-sonnet-5-5": 0.50}
 
 
-def prompt_version(tools: list[dict[str, Any]]) -> str:
+def prompt_version(system: str, tools: list[dict[str, Any]]) -> str:
     """Short hash of the system prompt and tool definitions, recorded with every trial."""
-    blob = json.dumps({"system": SYSTEM_PROMPT, "tools": tools}, sort_keys=True)
+    blob = json.dumps({"system": system, "tools": tools}, sort_keys=True)
     return hashlib.sha256(blob.encode()).hexdigest()[:12]
 
 
@@ -79,7 +79,8 @@ class TrialRecord:
     cost: float = 0.0
     calls: int = 0
     tool_errors: int = 0
-    end_reason: str = ""
+    end_reason: str = ""  # finished, step budget exhausted, turn limit reached, ...
+    finish_note: str = ""  # Claude's own one-sentence note when it calls finish
     wall_time: float = 0.0
 
 
@@ -92,7 +93,6 @@ class ClaudePlanner:
         ledger: Ledger,
         bucket: str,
         name: str = "C-high",
-        tools: list[dict[str, Any]] | None = None,
         max_turns: int = DEFAULT_MAX_TURNS,
         max_tokens: int = DEFAULT_MAX_TOKENS,
         trial_cap: float | None = None,
@@ -102,8 +102,14 @@ class ClaudePlanner:
         self.model = model
         self.ledger = ledger
         self.bucket = bucket
+        if name not in ("C-high", "C-low"):
+            raise ValueError(f"unknown Claude method {name!r}")
         self.name = name
-        self.tools = tools or HIGH_LEVEL_TOOLS
+        self.tools = HIGH_LEVEL_TOOLS if name == "C-high" else LOW_LEVEL_TOOLS
+        self.allowed = frozenset(t["name"] for t in self.tools)
+        self.system = (
+            SYSTEM_PROMPT if name == "C-high" else SYSTEM_PROMPT + "\n\n" + LOW_LEVEL_PROMPT
+        )
         self.max_turns = max_turns
         self.max_tokens = max_tokens
         self.trial_cap = trial_cap if trial_cap is not None else DEFAULT_TRIAL_CAP[model]
@@ -118,7 +124,7 @@ class ClaudePlanner:
             "model": self.model,
             "max_tokens": self.max_tokens,
             "system": [
-                {"type": "text", "text": SYSTEM_PROMPT, "cache_control": {"type": "ephemeral"}}
+                {"type": "text", "text": self.system, "cache_control": {"type": "ephemeral"}}
             ],
             "tools": tools,
             "messages": _with_rolling_cache(messages),
@@ -128,7 +134,7 @@ class ClaudePlanner:
 
     def run(self, actions: Actions, task: Task) -> PlannerReport:
         self.ledger.reserve(self.bucket, self.trial_cap)
-        record = self.record = TrialRecord(self.model, prompt_version(self.tools))
+        record = self.record = TrialRecord(self.model, prompt_version(self.system, self.tools))
         started = time.perf_counter()
         first = TASK_TEMPLATE.format(**task.__dict__)
         messages: list[dict[str, Any]] = [{"role": "user", "content": first}]
@@ -168,7 +174,7 @@ class ClaudePlanner:
 
                 results = []
                 for call in calls:
-                    outcome = execute(actions, call["name"], call["input"])
+                    outcome = execute(actions, call["name"], call["input"], self.allowed)
                     record.tool_errors += outcome.is_error
                     record.events.append(
                         {
@@ -180,7 +186,7 @@ class ClaudePlanner:
                         }
                     )
                     if outcome.finished:
-                        return self._end(record, outcome.claims_success, outcome.note or "finished")
+                        return self._end(record, outcome.claims_success, "finished", outcome.note)
                     results.append(
                         {
                             "type": "tool_result",
@@ -197,10 +203,13 @@ class ClaudePlanner:
         finally:
             record.wall_time = time.perf_counter() - started
 
-    def _end(self, record: TrialRecord, claims: bool, reason: str) -> PlannerReport:
+    def _end(self, record: TrialRecord, claims: bool, reason: str, note: str = "") -> PlannerReport:
         record.end_reason = reason
-        record.events.append({"type": "end", "claims_success": claims, "reason": reason})
-        return PlannerReport(claims, attempts=1, note=reason)
+        record.finish_note = note
+        record.events.append(
+            {"type": "end", "claims_success": claims, "reason": reason, "note": note}
+        )
+        return PlannerReport(claims, attempts=1, note=note or reason)
 
 
 def _block_to_dict(block: Any) -> dict[str, Any]:
@@ -241,6 +250,7 @@ def transcript_lines(record: TrialRecord, header: dict[str, Any]) -> list[str]:
         "cost": record.cost,
         "tool_errors": record.tool_errors,
         "end_reason": record.end_reason,
+        "finish_note": record.finish_note,
         "wall_time": record.wall_time,
     }
     lines = [{"type": "header", **header}, *record.events, summary]

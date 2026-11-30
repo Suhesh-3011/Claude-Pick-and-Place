@@ -20,6 +20,7 @@ import os
 from collections import defaultdict
 
 from pickplace.baselines import b1, b2
+from pickplace.eval.conditions import CONDITIONS
 from pickplace.eval.runner import TrialSpec, run_trials
 
 DEFAULT_MODEL = "claude-haiku-5-5"
@@ -39,10 +40,11 @@ def parse_seeds(text: str) -> list[int]:
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description="Run pick-and-place trials.")
     parser.add_argument(
-        "--methods", nargs="+", default=["B1", "B2"], choices=["B1", "B2", "C-high"]
+        "--methods", nargs="+", default=["B1", "B2"], choices=["B1", "B2", "C-high", "C-low"]
     )
     parser.add_argument("--seeds", type=parse_seeds, default=parse_seeds("1000-1004"))
     parser.add_argument("--clutter", type=int, nargs="+", default=[0, 3, 6])
+    parser.add_argument("--conditions", nargs="+", default=["standard"], choices=CONDITIONS)
     parser.add_argument("--out", default="runs/dev")
     parser.add_argument("--real", action="store_true", help="call the real API (costs money)")
     parser.add_argument("--model", default=os.environ.get("CLAUDE_MODEL", DEFAULT_MODEL))
@@ -53,7 +55,8 @@ def main(argv: list[str] | None = None) -> None:
     from pickplace.sim.backend import MuJoCoBackend  # the CLI always runs in MuJoCo
 
     ledger = client = None
-    if "C-high" in args.methods:
+    claude_methods = [m for m in args.methods if m.startswith("C-")]
+    if claude_methods:
         from pickplace.llm import AnthropicClient, Ledger
 
         # Mock trials keep their own ledger, so made-up mock token counts never use real budget.
@@ -73,13 +76,19 @@ def main(argv: list[str] | None = None) -> None:
         from pickplace.llm import ClaudePlanner, MockClient, ScriptedPolicy
         from pickplace.task import Task
 
-        trial_client = client or MockClient(ScriptedPolicy(Task.from_scene(scene)))
+        low = spec.method == "C-low"
+        trial_client = client or MockClient(ScriptedPolicy(Task.from_scene(scene), low_level=low))
         model = args.model if args.real else DEFAULT_MODEL
-        return ClaudePlanner(trial_client, model=model, ledger=ledger, bucket=args.bucket)
+        return ClaudePlanner(
+            trial_client, model=model, ledger=ledger, bucket=args.bucket, name=spec.method
+        )
 
     claude_tag = args.model if args.real else "mock"  # mock and real trials never share files
     specs = [
-        TrialSpec(method, seed, clutter, model=claude_tag if method.startswith("C") else "")
+        TrialSpec(
+            method, seed, clutter, condition, model=claude_tag if method.startswith("C") else ""
+        )
+        for condition in args.conditions
         for method in args.methods
         for clutter in args.clutter
         for seed in args.seeds
@@ -89,13 +98,14 @@ def main(argv: list[str] | None = None) -> None:
     summary: dict[str, list[dict]] = defaultdict(list)
     for r in results:
         tag = r["spec"]["model"]
-        summary[f"{r['method']} ({tag})" if tag else r["method"]].append(r)
-    print("\nmethod                      successes   false successes   cost")
+        name = f"{r['method']} ({tag})" if tag else r["method"]
+        summary[f"{r['spec']['condition']:<17}{name}"].append(r)
+    print(f"\n{'condition':<17}{'method':<28}successes   false successes   cost")
     for method, rows in summary.items():
         wins = sum(r["outcome"]["success"] for r in rows)
         false = sum(r["false_success"] for r in rows)
         dollars = sum(r.get("claude", {}).get("cost", 0.0) for r in rows)
-        print(f"{method:<28}{wins:>3}/{len(rows):<8}{false:>8}           ${dollars:.4f}")
+        print(f"{method:<45}{wins:>3}/{len(rows):<8}{false:>8}           ${dollars:.4f}")
     if ledger is not None:
         print(f"\nLedger: ${ledger.total_spent:.4f} spent in total, {ledger.calls} calls")
 

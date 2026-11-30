@@ -124,6 +124,20 @@ HIGH_LEVEL_TOOLS: list[dict[str, Any]] = [
 ]
 
 
+# Method C-low: the same tools without plan_grasp, so Claude must work out the
+# grasp itself from the detections and the gripper facts in LOW_LEVEL_PROMPT.
+LOW_LEVEL_TOOLS: list[dict[str, Any]] = [t for t in HIGH_LEVEL_TOOLS if t["name"] != "plan_grasp"]
+
+LOW_LEVEL_PROMPT = """There is no grasp planner: you choose where and how to grip.
+Gripper facts: the fingers close along the horizontal direction (sin(yaw), -cos(yaw)).
+Open, the finger centres are 0.045 m either side of the gripper centre; each finger is
+about 0.024 m across, and fully open the gap between them is 0.08 m. A box is gripped
+squarely when the gripper yaw equals the box's yaw plus a multiple of pi/2; a cylinder
+can be gripped at any yaw. Grip an object at the height of its centre, but never lower
+than 0.015 m above the table. Choose a yaw that keeps the open fingers clear of other
+objects."""
+
+
 @dataclass(frozen=True)
 class ToolOutcome:
     content: str  # JSON text sent back to the model
@@ -137,8 +151,21 @@ def _dump(payload: dict[str, Any]) -> str:
     return json.dumps(payload, separators=(",", ":"))
 
 
-def execute(actions: Actions, name: str, arguments: dict[str, Any]) -> ToolOutcome:
-    """Carry out one tool call. ``BudgetExhausted`` is not caught: it ends the trial."""
+def execute(
+    actions: Actions,
+    name: str,
+    arguments: dict[str, Any],
+    allowed: frozenset[str] | None = None,
+) -> ToolOutcome:
+    """Carry out one tool call. ``BudgetExhausted`` is not caught: it ends the trial.
+
+    A tool outside ``allowed`` is treated as unknown: an error, and no step used.
+    """
+    if allowed is not None and name not in allowed:
+        return ToolOutcome(
+            _dump({"error": f"unknown tool {name!r}", "steps_left": actions.steps_left}),
+            is_error=True,
+        )
     if name == "finish":
         return ToolOutcome(
             _dump({"ok": True}),

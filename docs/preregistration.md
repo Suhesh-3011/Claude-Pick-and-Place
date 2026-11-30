@@ -1,55 +1,82 @@
 # Pre-registration
 
-Status: **template, not yet registered.** This file is completed and committed at the Nov 24 checkpoint, before any experiment is run. After that commit it changes only through dated amendments at the bottom.
+Status: PROPOSED (Nov 30, 2026). It is frozen by committing it with the status line changed, before any experiment trial is run. The experiment command refuses to run until then. After the freeze, this file changes only through dated amendments at the bottom.
+
+## 0. What was seen before this was written
+
+Only development seeds (1000 and above) have been run. The pilot on Nov 29 ran B1, B2 and C-high (Haiku 5.5) on seeds 1000 to 1006 at clutter 0, 3 and 6 in the standard condition: every method succeeded on all 21 scenes. In 2 of 21 Haiku trials, Claude moved sideways straight from grasp height instead of lifting first, and in one of them pushed another object 69 mm. Mock runs (a scripted stand-in for Claude, no API) were used to check that the fault and noise conditions work. No Claude trial has been run under any fault, noise or C-low condition. Hypothesis H1b below was formed after seeing the pilot and is marked as such.
 
 ## 1. Hypotheses
 
-To be written before the pilot numbers are seen for anything other than cost.
+- **H1a (E1, standard).** Every method succeeds on at least 95% of standard trials. Success rate does not separate the methods here; this is a check that the task works.
+- **H1b (E1, formed after the pilot).** C-high moves another object by more than 1 cm in more trials than B2.
+- **H2 (E2, faults).** C-high succeeds more often than B1 under faults (B1 has no recovery). Compared with B2 (scripted verify and retry) no direction is predicted.
+- **H3 (E3, precision).** Without the grasp planner, C-low succeeds less often than C-high on the same scenes, and places the target less precisely.
+- **Exploratory, no prediction:** how success falls with perception noise for each method (E4); how often repeated C-high runs on the same scene agree (E5); Sonnet compared with Haiku (directional only, small sample).
 
 ## 2. Task and success criterion
 
-Pick the named target and place it in the zone. Success: the target is at rest within 2 cm of the zone centre, judged from simulator state. Step budget: 25 tool calls per trial.
+Pick the named target and place it in the zone. **Success:** after a 1 s settle, the target's centre is within 2 cm of the zone centre in the table plane, it is at rest (under 5 mm/s and 0.1 rad/s), and it is on the table. Judged from simulator state only. **Clean success** (secondary): success, and no other object moved more than 1 cm. Step budget: 25 actions per trial; `finish` costs no step.
 
-Frozen values to record here on Nov 24: scene configuration, "at rest" thresholds, motion tolerances, time limits.
+Frozen settings: objects are 4 cm cubes and 4 cm by 5 cm cylinders, 50 g, six colours; scene region 30 cm by 50 cm; footprints at least 3 cm apart; target starts at least 15 cm from the zone. Contacts: elliptic cones, `impratio` 10, friction 1.0, torsional friction on objects. Arm: gravity compensation on, a move arrives within 1 mm and 0.02 rad with the arm stopped, default speed 0.25 m/s. Gripper gains 10 times the Menagerie default. MuJoCo 4.0.1, Python 3.11.
 
 ## 3. Methods
 
-B1, B2, C-high, C-low as defined in the README. Models and exact model IDs to record here.
+- **B1:** scripted, open loop: detect, plan grasp, hover, descend, grasp, lift, carry, descend, release, rise. 10 steps.
+- **B2:** B1 plus checks: after grasping it checks the holding signal, at the end it verifies, and on failure it detects again and retries, up to 3 times within the 25-step budget.
+- **C-high:** Claude with the tools `detect`, `plan_grasp`, `move_to`, `grasp`, `release`, `verify`, `finish` (prompt version `9d9d018d9f8b`, the same as in the pilot).
+- **C-low:** the same without `plan_grasp`. The system prompt adds the gripper's geometry, and Claude works out the grasp itself.
+- **Claude settings:** at most 30 turns, at most 1024 output tokens per response, no extended thinking, prompt caching on. Per-trial cost cap: Haiku $0.05, Sonnet $0.50.
+- **Models:** `claude-haiku-5-5` (main), `claude-sonnet-5-5` (subset). Prices checked Nov 16, 2026.
 
-## 4. Scenes and seeds
+## 4. Conditions
 
-List of seeds per experiment and the commit hash of the frozen scene files under `data/scenes/`.
+Defined in `src/pickplace/eval/conditions.py`:
+
+| Condition | What happens |
+|---|---|
+| standard | nothing |
+| fault_moved | right after the first detection, the target is moved 8 cm toward the middle of the work area |
+| fault_wrong_pose | the first detection reports the target 4 cm off, in a direction drawn from the seed |
+| fault_slip | on the first sideways move of more than 5 cm while holding something, the grip lets go |
+| noise_low / mid / high | Gaussian noise on every detection: 5 mm / 0.05 rad, 10 mm / 0.1 rad, 20 mm / 0.2 rad |
 
 ## 5. Experiments and trial counts
 
-| ID | Conditions | Seeds | Trials | Model |
-|---|---|---|---|---|
-| E1 | | | | |
-| E2 | | | | |
-| E3 | | | | |
-| E4 | | | | |
-| E5 | | | | |
+Defined in `src/pickplace/experiments.py`. Experiment seeds are 0 to 999 and were never used in development. Baselines run on every scene; Sonnet runs on the first seeds of each Haiku experiment.
+
+| ID | Conditions | Methods | Clutter | Haiku seeds | Haiku trials | Sonnet seeds | Sonnet trials |
+|---|---|---|---|---|---|---|---|
+| E1 | standard | B1, B2, C-high | 0, 3, 6 | 0-99 | 300 | 0-9 | 30 |
+| E2 | three faults | B1, B2, C-high | 3 | 0-49 | 150 | 0-19 | 60 |
+| E3 | standard | C-low (compared with C-high from E1) | 0, 3, 6 | 0-49 | 150 | 0-19 | 60 |
+| E4 | three noise levels | B1, B2, C-high | 3 | 0-49 | 150 | none | 0 |
+| E5 | standard, 3 repeats | C-high | 3 | 0-29 | 90 | none | 0 |
+| | | | | | **840** | | **150** |
 
 ## 6. Metrics
 
-- Success rate with Wilson 95% intervals, per clutter level and fault type
-- Paired comparison on shared seeds (McNemar test)
-- Placement error in mm
-- Steps, wall time, tokens, cost, cost per success
-- False-success rate: the planner reports done but the simulator says failed
-- Failure label on every trial, assigned from simulator state
+- Success rate with Wilson 95% intervals, per experiment, condition and clutter level
+- Clean success rate
+- Placement error in mm (successful trials)
+- Steps, API calls, tokens, cost, cost per success
+- False-success rate: the planner said it succeeded and the referee says it did not
+- One failure label per trial, from simulator state: success, success_disturbed, no_grasp, wrong_target, grasp_failed, dropped, placed_out_of_tolerance; with flags for false success, step budget exhausted, blocked move, tool errors and disturbed objects (`src/pickplace/eval/labels.py`)
 
 ## 7. Analysis plan
 
-Which comparisons are primary, which are exploratory, and how multiple comparisons are handled.
+- **Primary comparisons (Haiku), paired on shared scenes, exact McNemar test, Holm correction across the four:** H2 C-high against B1 and against B2 (all faults pooled); H3 C-low against C-high (E1 scenes with seeds 0-49); H1b C-high against B2 on "another object moved more than 1 cm" (E1).
+- **H1a** is checked descriptively: lower bound of the Wilson interval at least 90%.
+- **Everything else is descriptive:** per-fault and per-noise-level rates, Sonnet against Haiku, E5 agreement (share of scenes where all three repeats have the same outcome), costs, labels.
+- **Failure analysis:** every failed or disturbed Claude trial gets its label. Transcripts of a sample (all of them if fewer than 30) are read and summarised by cause.
 
 ## 8. Exclusions and reruns
 
-When a trial may be rerun (infrastructure failure only) and how that is logged.
+No trial is excluded or rerun because of its outcome. A trial may be rerun only after an infrastructure failure (an API error after retries, a crash, a power cut): its result file is then missing and the runner runs it again; reruns are paid from the reserve bucket and listed in the results. Trials that hit the turn limit, the cost cap or the step budget count as failures.
 
 ## 9. Budget
 
-Hard cap and per-bucket caps, with measured per-trial cost from the pilot.
+Hard cap $10 (also set in the API console). Buckets: dev $1.00, haiku $3.50, sonnet $4.00, reserve $1.50. Pilot measurement: Haiku C-high $0.0009 per trial (max $0.0011). Estimates: Haiku experiments about $0.80; Sonnet about $0.018 per trial, about $2.70 for 150 trials. Before the Sonnet run, three Sonnet trials on development seeds measure its real cost. If Sonnet costs more than the bucket allows, Sonnet trials are cut from the end of each experiment's seed list, E3 first.
 
 ## Amendments
 

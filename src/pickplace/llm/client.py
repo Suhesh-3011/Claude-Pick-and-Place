@@ -13,6 +13,7 @@ exercised; they are not measurements and never appear in results.
 from __future__ import annotations
 
 import json
+import math
 import os
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -110,8 +111,9 @@ class ScriptedPolicy:
     test the planner loop end to end on both backends without spending money.
     """
 
-    def __init__(self, task: Task, hover: float = 0.15) -> None:
+    def __init__(self, task: Task, hover: float = 0.15, low_level: bool = False) -> None:
         self.task = task
+        self.low_level = low_level  # no plan_grasp tool: work the grasp out from detect
         self.hover = task.table_height + hover
         self._counter = 0
 
@@ -127,6 +129,9 @@ class ScriptedPolicy:
             for block in message["content"]
             if block.get("type") == "tool_result"
         ]
+        if self.low_level and results:
+            # Stand in a computed grasp for the missing plan_grasp result.
+            results.insert(1, self._own_grasp(results[0]))
         n = len(results)
         if n == 0:
             return self._call("detect")
@@ -156,3 +161,9 @@ class ScriptedPolicy:
         return self._call(
             "finish", success=bool(last.get("within_tolerance")), note="scripted mock policy"
         )
+
+    def _own_grasp(self, detection_result: dict[str, Any]) -> dict[str, Any]:
+        target = next(o for o in detection_result["objects"] if o["name"] == self.task.target)
+        yaw = target["yaw"] % (math.pi / 2) if target["shape"] == "box" else math.pi / 2
+        z = max(target["z"], self.task.table_height + 0.015)
+        return {"x": target["x"], "y": target["y"], "z": z, "yaw": yaw}
