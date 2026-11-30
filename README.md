@@ -143,9 +143,9 @@ python -m pickplace.sim.replay runs/experiments/results/<trial id>.json
 
 `run_all.bat` runs every pre-registered experiment and can be stopped and restarted without repeating or re-paying for a finished trial. Every Claude trial is saved with its full transcript, so the tables can be re-checked and any trial replayed as a GIF without calling the API again.
 
-## How Claude was used
+## How Claude is used
 
-Claude is both the subject of the study (the planner under test) and the main author of the code. The details, including what was decided by a human, are in [docs/claude-usage.md](docs/claude-usage.md).
+Claude is the planner under test. Methods C-high and C-low call Claude Haiku 5.5 (`claude-haiku-5-5`) for every experiment, and Claude Sonnet 5.5 (`claude-sonnet-5-5`) for the paired subset and E2X, through the Anthropic Messages API with tool use. Each trial is one conversation: a fixed system prompt, the tools, and a first message describing the task; Claude calls the tools until it calls `finish`. The prompts and tool definitions are in `src/pickplace/llm/`; every trial records a short hash of them, its token usage and its cost, and its full transcript is saved. Extended thinking is off for both models (for Sonnet, the API's `between_tools` setting), and prompt caching is on.
 
 ## Licence
 
