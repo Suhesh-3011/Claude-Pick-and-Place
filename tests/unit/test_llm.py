@@ -267,14 +267,14 @@ def test_the_c_high_prompt_is_unchanged_since_the_pilot(scene, ledger):
     assert planner.record.prompt_version == "9d9d018d9f8b"
 
 
-def test_thinking_blocks_are_sent_back_unchanged_and_thinking_is_disabled(scene, ledger):
+def test_thinking_blocks_are_sent_back_unchanged(scene, ledger):
     thinking = {"type": "thinking", "thinking": "Plan the grasp.", "signature": "sig123"}
     inner = ScriptedPolicy(Task.from_scene(scene))
     client = MockClient(lambda messages: [thinking, *inner(messages)])
     planner = ClaudePlanner(client, model=HAIKU, ledger=ledger, bucket="dev")
     result = run_trial(FakeBackend(scene), scene, planner)
     assert result.outcome.success
-    assert client.requests[0]["thinking"] == {"type": "disabled"}
+    assert "thinking" not in client.requests[0]  # Haiku: same request as in the pilot
     second_turn = client.requests[1]["messages"][1]
     assert second_turn["role"] == "assistant" and second_turn["content"][0] == thinking
 
@@ -289,3 +289,10 @@ def test_unknown_sdk_blocks_keep_all_their_fields():
             return {"type": "redacted_thinking", "data": "abc"}
 
     assert _block_to_dict(Redacted()) == {"type": "redacted_thinking", "data": "abc"}
+
+
+def test_sonnet_uses_its_thinking_off_setting(scene, ledger):
+    client = MockClient(ScriptedPolicy(Task.from_scene(scene)))
+    planner = ClaudePlanner(client, model="claude-sonnet-5-5", ledger=ledger, bucket="dev")
+    run_trial(FakeBackend(scene), scene, planner)
+    assert client.requests[0]["thinking"] == {"type": "between_tools"}

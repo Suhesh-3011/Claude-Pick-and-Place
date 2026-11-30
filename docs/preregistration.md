@@ -26,7 +26,7 @@ Frozen settings: objects are 4 cm cubes and 4 cm by 5 cm cylinders, 50 g, six co
 - **B2:** B1 plus checks: after grasping it checks the holding signal, at the end it verifies, and on failure it detects again and retries, up to 3 times within the 25-step budget.
 - **C-high:** Claude with the tools `detect`, `plan_grasp`, `move_to`, `grasp`, `release`, `verify`, `finish` (prompt version `9d9d018d9f8b`, the same as in the pilot).
 - **C-low:** the same without `plan_grasp`. The system prompt adds the gripper's geometry, and Claude works out the grasp itself.
-- **Claude settings:** at most 30 turns, at most 1024 output tokens per response, no extended thinking, prompt caching on. Per-trial cost cap: Haiku $0.05, Sonnet $0.50.
+- **Claude settings:** at most 30 turns, at most 1024 output tokens per response, no extended thinking, prompt caching on. Haiku 5.5 gets no thinking setting (it does not think unless asked). Sonnet 5.5 cannot turn thinking fully off; it gets `between_tools`, the API's off setting for it: no thinking before responding, but its short updates between tool calls come back as thinking blocks, whose tokens are billed and counted as output. Per-trial cost cap: Haiku $0.05, Sonnet $0.50.
 - **Models:** `claude-haiku-5-5` (main), `claude-sonnet-5-5` (subset). Prices checked Nov 16, 2026.
 
 ## 4. Conditions
