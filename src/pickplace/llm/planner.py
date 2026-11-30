@@ -123,6 +123,8 @@ class ClaudePlanner:
         return {
             "model": self.model,
             "max_tokens": self.max_tokens,
+            # Same setting for every model: no extended thinking (pre-registration, section 3).
+            "thinking": {"type": "disabled"},
             "system": [
                 {"type": "text", "text": self.system, "cache_control": {"type": "ephemeral"}}
             ],
@@ -213,13 +215,20 @@ class ClaudePlanner:
 
 
 def _block_to_dict(block: Any) -> dict[str, Any]:
+    """A response block as the dict that is sent back in the next request.
+
+    Every field the API returned is kept: thinking blocks, for example, must be
+    sent back with their text and signature unchanged or the API rejects them.
+    """
     if isinstance(block, dict):
         return block
     if block.type == "text":
         return {"type": "text", "text": block.text}
     if block.type == "tool_use":
         return {"type": "tool_use", "id": block.id, "name": block.name, "input": dict(block.input)}
-    return {"type": block.type}  # anything else is kept as a marker only
+    if hasattr(block, "model_dump"):  # SDK objects of any other type
+        return block.model_dump(exclude_none=True)
+    return {k: v for k, v in vars(block).items() if v is not None}
 
 
 def _with_rolling_cache(messages: list[dict[str, Any]]) -> list[dict[str, Any]]:

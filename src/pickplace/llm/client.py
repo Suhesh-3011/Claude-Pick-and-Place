@@ -97,9 +97,10 @@ class MockClient:
     def create(self, **request: Any) -> MockMessage:
         self.requests.append(request)
         blocks = self._policy(request["messages"])
-        stop = "tool_use" if any(b.type == "tool_use" for b in blocks) else "end_turn"
+        as_dicts = [b if isinstance(b, dict) else b.__dict__ for b in blocks]
+        stop = "tool_use" if any(b["type"] == "tool_use" for b in as_dicts) else "end_turn"
         prompt = {k: request.get(k) for k in ("system", "tools", "messages")}
-        usage = MockUsage(_estimate_tokens(prompt), _estimate_tokens([b.__dict__ for b in blocks]))
+        usage = MockUsage(_estimate_tokens(prompt), _estimate_tokens(as_dicts))
         return MockMessage(blocks, stop, usage)
 
 
