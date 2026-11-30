@@ -90,13 +90,21 @@ def replay(result: dict, *, width: int = 400, height: int = 300, fps: int = 12):
 def save_gif(frames, captions, path: Path, fps: int, hold_last: float = 1.5) -> None:
     from PIL import Image, ImageDraw
 
-    images = []
+    captioned = []
     for frame, caption in zip(frames, captions, strict=True):
         image = Image.fromarray(frame)
         draw = ImageDraw.Draw(image)
         draw.rectangle((0, 0, image.width, 30), fill=(25, 25, 25))
         draw.multiline_text((6, 2), caption, fill=(239, 239, 239), spacing=2)
-        images.append(image.convert("P", palette=Image.Palette.ADAPTIVE, colors=128))
+        captioned.append(image)
+    # One palette for every frame: per-frame palettes make the GIF encoder's
+    # frame differencing compose some frames wrongly.
+    samples = captioned[:: max(1, len(captioned) // 8)]
+    montage = Image.new("RGB", (samples[0].width, samples[0].height * len(samples)))
+    for i, sample in enumerate(samples):
+        montage.paste(sample, (0, i * sample.height))
+    palette = montage.quantize(colors=256, method=Image.Quantize.MEDIANCUT)
+    images = [im.quantize(palette=palette, dither=Image.Dither.NONE) for im in captioned]
     images += [images[-1]] * round(hold_last * fps)  # pause on the final state
     path.parent.mkdir(parents=True, exist_ok=True)
     images[0].save(
