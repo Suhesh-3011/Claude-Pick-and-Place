@@ -66,7 +66,18 @@ LIFT_RULE = """Motion rule: after grasping, first lift straight up (same x and y
 height before moving sideways, and before releasing, lower straight down from above
 the release point."""
 
-CLAUDE_METHODS = ("C-high", "C-low", "C-high-lift")
+# Exploratory E7F (amendment 3, revised): rules aimed at the failure found in E2.
+# In 23 of 25 failed Haiku fault trials, Claude grasped again without reopening
+# the gripper after an empty grasp, so the closed fingers came down on the target.
+REGRASP_RULE = (
+    """Gripper rule: if a grasp comes back empty, open the gripper (release) and
+lift straight up before doing anything else, and always make sure the gripper is open
+before descending to grasp.
+"""
+    + LIFT_RULE
+)
+
+CLAUDE_METHODS = ("C-high", "C-low", "C-high-lift", "C-high-regrasp")
 
 DEFAULT_MAX_TURNS = 30
 DEFAULT_MAX_TOKENS = 1024
@@ -137,7 +148,12 @@ class ClaudePlanner:
         self.name = name
         self.tools = LOW_LEVEL_TOOLS if name == "C-low" else HIGH_LEVEL_TOOLS
         self.allowed = frozenset(t["name"] for t in self.tools)
-        extra = {"C-high": "", "C-low": LOW_LEVEL_PROMPT, "C-high-lift": LIFT_RULE}[name]
+        extra = {
+            "C-high": "",
+            "C-low": LOW_LEVEL_PROMPT,
+            "C-high-lift": LIFT_RULE,
+            "C-high-regrasp": REGRASP_RULE,
+        }[name]
         self.system = SYSTEM_PROMPT + ("\n\n" + extra if extra else "")
         self.max_turns = max_turns
         self.max_tokens = max_tokens

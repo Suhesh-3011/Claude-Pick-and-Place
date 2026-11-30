@@ -33,8 +33,9 @@ PLAN = {
     "E2X": (FAULTS, "C-high", (), (3,), (), range(20, 50), 1),
     # E7: C-high with one added motion rule, on E1's clutter 3 and 6 scenes.
     "E7": (("standard",), "C-high-lift", (), (3, 6), range(100), (), 1),
-    # E7F (amendment 3, decided after seeing E2): the same rule on E2's fault scenes.
-    "E7F": (FAULTS, "C-high-lift", (), (3,), range(50), (), 1),
+    # E7F (amendment 3, revised before any E7F trial ran): rules aimed at the E2 failure
+    # (reopen and lift after an empty grasp; lift first after grasping) on E2's fault scenes.
+    "E7F": (FAULTS, "C-high-regrasp", (), (3,), range(50), (), 1),
 }
 PREREGISTERED = ("E1", "E2", "E3", "E4", "E5")
 EXPLORATORY = ("E2X", "E6", "E7", "E7F")

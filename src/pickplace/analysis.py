@@ -87,7 +87,7 @@ def exploratory(row: Row) -> bool:
     s = row["spec"]
     return (
         s["condition"] == "language"
-        or s["method"] == "C-high-lift"
+        or s["method"] in ("C-high-lift", "C-high-regrasp")
         or (s.get("model") == SONNET and s["condition"] in FAULTS and s["seed"] >= 20)
     )
 
@@ -308,20 +308,20 @@ def exploratory_report(rows: list[Row]) -> str:
         out.append("")
 
     # E7F: the lift rule on E2's fault scenes, against plain C-high in E2.
-    lift_faults = [r for r in where(method="C-high-lift") if r["spec"]["condition"] in FAULTS]
+    lift_faults = [r for r in where(method="C-high-regrasp") if r["spec"]["condition"] in FAULTS]
     if lift_faults:
         plain_faults = [
             r for r in where(method="C-high", model=HAIKU) if r["spec"]["condition"] in FAULTS
         ]
         out += [
-            "### E7F: the motion rule on E2's fault scenes (Haiku; decided after seeing E2)",
+            "### E7F: gripper rules on E2's fault scenes (Haiku; decided after seeing E2)",
             "",
             summary_table(
                 plain_faults + lift_faults,
                 lambda r: f"{r['spec']['condition']} / {method_name(r)}",
             ),
             "",
-            "| Outcome (all faults) | Pairs | C-high-lift | C-high | Only C-high-lift "
+            "| Outcome (all faults) | Pairs | C-high-regrasp | C-high | Only C-high-regrasp "
             "| Only C-high | p (exact McNemar, uncorrected) |",
             "|---|---|---|---|---|---|---|",
         ]
