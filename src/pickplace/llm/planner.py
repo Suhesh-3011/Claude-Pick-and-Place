@@ -73,7 +73,9 @@ DEFAULT_MAX_TOKENS = 1024
 # Upper limit on what one trial may cost, per model. Set well above the
 # estimated per-trial cost so it only stops runaway trials; replaced by
 # measured numbers after the pilot.
-DEFAULT_TRIAL_CAP = {"claude-haiku-5-5": 0.05, "claude-sonnet-5-5": 0.50}
+# Amendment 2: Sonnet lowered from $0.50 to $0.10 after the pre-registered run
+# measured at most $0.040 per Sonnet trial.
+DEFAULT_TRIAL_CAP = {"claude-haiku-5-5": 0.05, "claude-sonnet-5-5": 0.10}
 
 
 def prompt_version(system: str, tools: list[dict[str, Any]]) -> str:

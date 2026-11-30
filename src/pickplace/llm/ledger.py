@@ -37,8 +37,8 @@ TOTAL_CAP = 10.00
 DEFAULT_BUCKETS: dict[str, float] = {
     "dev": 1.00,  # development and the pilot, Haiku
     "haiku": 2.00,  # experiments E1 to E5, E6 and E7 on Haiku
-    "sonnet": 5.50,  # paired Sonnet subset and the E2 extension
-    "reserve": 1.50,  # reruns after infrastructure failures
+    "sonnet": 6.50,  # Sonnet subset and E2 extension (amendment 2: +$1.00)
+    "reserve": 0.50,  # reruns after infrastructure failures (amendment 2: -$1.00)
 }
 
 
