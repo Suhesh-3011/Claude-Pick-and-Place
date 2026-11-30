@@ -157,7 +157,8 @@ def test_mock_claude_completes_the_task_on_the_fake_backend(scene, ledger):
     assert result.claims_success and not result.false_success
     assert result.steps == 11
     record = planner.record
-    assert record.end_reason == "scripted mock policy"
+    assert record.end_reason == "finished"
+    assert record.finish_note == "scripted mock policy"
     assert record.calls == 12  # 11 tool steps and finish
     assert ledger.spent["dev"] == pytest.approx(record.cost) and record.cost > 0
     assert record.tool_errors == 0
@@ -239,3 +240,28 @@ def test_transcript_is_valid_jsonl(scene, ledger):
     events = [json.loads(line) for line in lines]
     assert events[0]["type"] == "header" and events[-1]["type"] == "summary"
     assert sum(e["type"] == "tool_result" for e in events) == 12
+
+
+def test_c_low_has_no_grasp_planner_and_its_own_prompt(scene, ledger):
+    task = Task.from_scene(scene)
+    low = ClaudePlanner(
+        MockClient(ScriptedPolicy(task, low_level=True)),
+        model=HAIKU,
+        ledger=ledger,
+        bucket="dev",
+        name="C-low",
+    )
+    assert "plan_grasp" not in low.allowed
+    assert "no grasp planner" in low.system
+    backend = FakeBackend(scene)
+    actions = Actions(backend, backend, task)
+    outcome = execute(actions, "plan_grasp", {"name": scene.target}, low.allowed)
+    assert outcome.is_error and actions.steps_used == 0
+    result = run_trial(FakeBackend(scene), scene, low)
+    assert result.outcome.success and result.steps == 10
+
+
+def test_the_c_high_prompt_is_unchanged_since_the_pilot(scene, ledger):
+    planner, _ = planner_for(scene, ledger)
+    run_trial(FakeBackend(scene), scene, planner)
+    assert planner.record.prompt_version == "9d9d018d9f8b"

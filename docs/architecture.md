@@ -131,6 +131,16 @@ Caching note: very short prompts are not cached by the API. The system prompt an
 
 `python -m pickplace.run` runs any mix of B1, B2 and C-high over seeds and clutter levels in MuJoCo (`eval/runner.py`). Each trial is saved as `results/<trial id>.json`, and each Claude trial also as `transcripts/<trial id>.jsonl` with every request, response, tool result and the token usage of every call. A trial whose result file exists is skipped. Claude is called for real only with `--real`. Seeds below 1000 are refused: they are kept for the experiments, so nothing is developed or tuned on them.
 
+## Conditions, failure labels and experiments
+
+**Conditions** (`eval/conditions.py`, proposed Nov 30) are wrappers around the robot or perception port, built per trial from the seed, so every method meets the same fault at the same point of the task: the target moved 8 cm after its first detection, a first detection 4 cm off, a grip that lets go on the first sideways carry, or Gaussian noise on every detection at three levels. The runner records whether and how each fault fired.
+
+**Failure labels** (`eval/labels.py`). A `TruthRecorder` wraps the robot port and, after every robot action, records from ground truth how high each object is and how high the gripper is. `label_trial` turns that into one label (success, success_disturbed, no_grasp, wrong_target, grasp_failed, dropped, placed_out_of_tolerance) plus flags (false success, budget exhausted, blocked move, tool errors, disturbed). Labels never use the planner's own report.
+
+**C-low** uses the C-high tools without `plan_grasp`; its system prompt adds the gripper's geometry. A call to a tool outside a method's set is an error and uses no step.
+
+**Experiments** (`experiments.py`) list every trial of E1 to E5 per model. `python -m pickplace.run_experiment E1 --model claude-haiku-5-5` runs one; `--dry-run` prints counts and the estimated cost. It refuses to run until `docs/preregistration.md` is frozen.
+
 ## Rules enforced by tests
 
 - No module outside `pickplace/sim` imports `mujoco` (`tests/unit/test_import_boundary.py`).

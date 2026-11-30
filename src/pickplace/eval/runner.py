@@ -26,6 +26,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from pickplace.eval.conditions import apply_condition
+from pickplace.eval.labels import TruthRecorder, label_trial
 from pickplace.eval.trial import TrialResult, run_trial
 from pickplace.hal.interface import Backend
 from pickplace.planner import Planner
@@ -89,15 +91,20 @@ def run_trials(
             continue
         scene = generate_scene(spec.seed, spec.clutter)
         planner = make_planner(spec, scene)
+        backend = make_backend(scene)
+        hal, perception, fault = apply_condition(spec.condition, backend, scene)
+        recorder = TruthRecorder(hal, backend, scene)
         started = time.perf_counter()
-        result = run_trial(make_backend(scene), scene, planner)
+        result = run_trial(backend, scene, planner, hal=recorder, perception=perception)
+        record = getattr(planner, "record", None)
         data = {
             "trial_id": spec.trial_id,
             "spec": dataclasses.asdict(spec),
             "wall_time": time.perf_counter() - started,
+            "fault": dataclasses.asdict(fault),
+            "labels": label_trial(result, recorder, record.tool_errors if record else 0),
             **result_to_dict(result),
         }
-        record = getattr(planner, "record", None)
         if record is not None:
             from pickplace.llm.planner import transcript_lines
 
@@ -112,10 +119,11 @@ def run_trials(
                 "cost": record.cost,
                 "tool_errors": record.tool_errors,
                 "end_reason": record.end_reason,
+                "finish_note": record.finish_note,
             }
         _write_atomic(result_path, json.dumps(data, indent=1, default=str))
         finished.append(data)
-        ok = "success" if result.outcome.success else "FAIL"
+        ok = data["labels"]["label"]
         extra = f" ${data['claude']['cost']:.5f}" if "claude" in data else ""
         log(f"[{i}/{len(specs)}] {spec.trial_id}: {ok}, {result.steps} steps{extra}")
     return finished
