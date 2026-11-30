@@ -20,7 +20,7 @@ import argparse
 from collections import defaultdict
 from pathlib import Path
 
-from pickplace.analysis import load, method_name, success, wilson
+from pickplace.analysis import exploratory, load, method_name, success, wilson
 from pickplace.experiments import FAULTS, NOISE
 
 # Fixed colour per method, in categorical order, so a method keeps its colour in
@@ -32,11 +32,12 @@ METHOD_ORDER = [
     "C-high (Sonnet)",
     "C-low (Haiku)",
     "C-low (Sonnet)",
+    "C-high-regrasp (Haiku)",
 ]
 COLORS = dict(
     zip(
         METHOD_ORDER,
-        ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17"],
+        ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2"],
         strict=True,
     )
 )
@@ -127,6 +128,61 @@ def success_by_condition(rows, path: Path) -> None:
     plt.close(fig)
 
 
+def fault_recovery(rows, path: Path) -> None:
+    """Exploratory figure: every method on all 150 E2 fault scenes, including the
+    gripper rule (E7F) and Sonnet's full run (E2 seeds 0-19 plus E2X seeds 20-49)."""
+    import matplotlib.pyplot as plt
+
+    order = ["B1", "B2", "C-high (Haiku)", "C-high-regrasp (Haiku)", "C-high (Sonnet)"]
+    cells: dict[tuple[str, str], list[bool]] = defaultdict(list)
+    for r in rows:
+        if r["spec"]["condition"] in FAULTS and r["spec"]["repeat"] == 0:
+            cells[(r["spec"]["condition"], method_name(r))].append(success(r))
+    methods = [m for m in order if any(k[1] == m for k in cells)]
+    if "C-high-regrasp (Haiku)" not in methods:
+        return
+    fig, ax = plt.subplots(figsize=(9, 4.2), dpi=150)
+    width = 0.8 / len(methods)
+    for j, condition in enumerate(FAULTS):
+        for i, method in enumerate(methods):
+            outcomes = cells.get((condition, method))
+            if not outcomes:
+                continue
+            k, n = sum(outcomes), len(outcomes)
+            lo, hi = wilson(k, n)
+            x, y = j - 0.4 + width * (i + 0.5), 100 * k / n
+            ax.bar(x, y, width=width * 0.9, color=COLORS[method], edgecolor="white", linewidth=1)
+            ax.errorbar(
+                [x],
+                [y],
+                yerr=[[max(0.0, y - 100 * lo)], [max(0.0, 100 * hi - y)]],
+                fmt="none",
+                ecolor=TEXT_2,
+                elinewidth=1,
+                capsize=0,
+            )
+            ax.annotate(f"{k}", (x, y + 1.5), ha="center", va="bottom", color=TEXT_2, fontsize=7)
+    for method in methods:
+        label = {"C-high-regrasp (Haiku)": "Haiku + gripper rule (E7F)"}.get(method, method)
+        ax.bar([0], [0], width=0, color=COLORS[method], label=label)
+    ax.set_xticks(range(len(FAULTS)), [LABELS[c] for c in FAULTS], color=TEXT)
+    ax.set_ylim(0, 112)
+    ax.set_yticks(range(0, 101, 20))
+    ax.set_ylabel("success rate (%)", color=TEXT_2)
+    ax.set_title(
+        "Fault recovery on the same 50 scenes per fault (numbers: successes of 50)",
+        loc="left",
+        color=TEXT,
+        fontsize=11,
+    )
+    _style(ax)
+    ax.legend(frameon=False, ncol=3, loc="upper left", bbox_to_anchor=(0, -0.16), labelcolor=TEXT)
+    fig.tight_layout()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(path, facecolor="white")
+    plt.close(fig)
+
+
 def placement_error(rows, path: Path) -> None:
     import random
     import statistics
@@ -182,10 +238,12 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("runs", nargs="?", default="runs/experiments", type=Path)
     parser.add_argument("--out", default="media", type=Path)
     args = parser.parse_args(argv)
-    rows = load(args.runs / "results")
+    all_rows = load(args.runs / "results")
+    rows = [r for r in all_rows if not exploratory(r)]  # pre-registered figures
     success_by_condition(rows, args.out / "success_by_condition.png")
     placement_error(rows, args.out / "placement_error.png")
-    print(f"Wrote 2 figures to {args.out} from {len(rows)} trials.")
+    fault_recovery(all_rows, args.out / "fault_recovery.png")
+    print(f"Wrote figures to {args.out} from {len(all_rows)} trials.")
 
 
 if __name__ == "__main__":

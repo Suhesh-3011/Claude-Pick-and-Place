@@ -5,7 +5,7 @@ action, writes down from ground truth how high each object is above where it
 started, and how high the gripper is. ``label_trial`` turns that timeline and
 the trial result into one label, plus flags that can apply alongside any label.
 
-Labels (status: PROPOSED Nov 30):
+Labels (frozen with the pre-registration, Nov 30):
 
 - ``success``: target in the zone, no other object moved more than 1 cm
 - ``success_disturbed``: target in the zone, but another object moved more than 1 cm
