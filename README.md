@@ -145,7 +145,37 @@ python -m pickplace.sim.replay runs/experiments/results/<trial id>.json
 
 ## How Claude is used
 
-Claude is the planner under test. Methods C-high and C-low call Claude Haiku 5.5 (`claude-haiku-5-5`) for every experiment, and Claude Sonnet 5.5 (`claude-sonnet-5-5`) for the paired subset and E2X, through the Anthropic Messages API with tool use. Each trial is one conversation: a fixed system prompt, the tools, and a first message describing the task; Claude calls the tools until it calls `finish`. The prompts and tool definitions are in `src/pickplace/llm/`; every trial records a short hash of them, its token usage and its cost, and its full transcript is saved. Extended thinking is off for both models (for Sonnet, the API's `between_tools` setting), and prompt caching is on.
+Claude is the robot's high-level planner. It never controls joints or sees images: it decides what to do next by calling tools, and the robot carries each call out in the simulator.
+
+**The loop.** Each trial is one conversation through the Anthropic Messages API with tool use:
+
+1. Claude receives a fixed system prompt (how the world, the gripper and the step budget work), the tool definitions, and a task message: the target's name (or, in E6, a description of it), the zone, the tolerance and the budget. It is never told where objects are.
+2. Claude replies with one or more tool calls. Each call is executed on the robot, uses one step from the 25-step budget, and returns a short JSON result (positions in metres to 1 mm, angles in radians, steps left).
+3. Claude reads the results and decides the next calls, until it calls `finish` with its own verdict on whether it succeeded. The simulator's referee then judges the trial independently.
+
+**Tools.**
+
+| Tool | What it does |
+|---|---|
+| `detect` | Lists every object with its name, shape, size and pose |
+| `plan_grasp` | Gripper position and angle for a top-down grasp of a named object, and the clearance to its neighbours (not given to C-low) |
+| `move_to` | Moves the gripper in a straight line to a position and angle; reports reached, blocked or unreachable |
+| `grasp` / `release` | Closes or opens the gripper; `grasp` reports whether something is held |
+| `verify` | Looks again and reports how far the target is from the zone (in E6, which objects are in the zone) |
+| `finish` | Ends the trial with Claude's verdict; uses no step |
+
+**Variants.**
+
+| Method | Model | Difference |
+|---|---|---|
+| C-high | Haiku 5.5 (all experiments), Sonnet 5.5 (paired subset, E2X) | All tools |
+| C-low | Haiku 5.5, Sonnet 5.5 | No `plan_grasp`; the prompt describes the gripper's geometry and Claude works out grasps itself |
+| C-high-lift (E7) | Haiku 5.5 | C-high plus one motion rule: lift straight up after grasping |
+| C-high-regrasp (E7F) | Haiku 5.5 | C-high plus a gripper rule: after an empty grasp, open and lift before anything else |
+
+**Settings.** At most 30 turns and 1,024 output tokens per reply; extended thinking off (for Sonnet, the API's `between_tools` setting); prompt caching on the system prompt, tools and conversation, which served about 90% of input tokens from cache across all trials. A cost ledger enforces the $10 budget before every trial. Prompts and tool definitions are in `src/pickplace/llm/`; every trial records a hash of them, its token usage and cost, and its full transcript.
+
+**What Claude is compared with.** Two scripted baselines (B1, B2) use the same tools in a fixed order, so every method faces the same scenes, perception, faults, step budget and referee.
 
 ## Licence
 
