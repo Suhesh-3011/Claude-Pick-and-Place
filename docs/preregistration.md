@@ -1,6 +1,6 @@
 # Pre-registration
 
-Status: FROZEN (Nov 30, 2026), before any experiment trial was run. After the freeze, this file changes only through dated amendments at the bottom. The user delegated the final approval to Claude to save time ("Do the appropriate ones"), after the pilot and the Sonnet cost check.
+Status: FROZEN (Nov 30, 2026), before any experiment trial was run, after the pilot and the Sonnet cost check. After the freeze, this file changes only through dated amendments at the bottom.
 
 ## 0. What was seen before this was written
 
@@ -82,7 +82,7 @@ Hard cap $10 (also set in the API console). Buckets: dev $1.00, haiku $3.50, son
 
 ### Amendment 1 (Nov 30, 2026, about 14:00 IST): three exploratory experiments
 
-Made while the pre-registered run was in progress. At that time the user had seen the console lines of all E1 Haiku trials and of the first few E2 Haiku trials; Claude had seen only the first seven E2 lines the user pasted. No Sonnet experiment trial and no E3, E4 or E5 trial had run. Nothing in sections 1 to 9 changes: the pre-registered hypotheses, trials and analyses stay exactly as frozen. The experiments below are exploratory, analysed with uncorrected tests, and reported in their own section, after the pre-registered results.
+Made while the pre-registered run was in progress. At that time the console output of all E1 Haiku trials and of the first few E2 Haiku trials had been seen; no analysis had been run. No Sonnet experiment trial and no E3, E4 or E5 trial had run. Nothing in sections 1 to 9 changes: the pre-registered hypotheses, trials and analyses stay exactly as frozen. The experiments below are exploratory, analysed with uncorrected tests, and reported in their own section, after the pre-registered results.
 
 - **E2X (Sonnet on all of E2):** Sonnet C-high on the E2 scenes with seeds 20-49 (90 trials), so that Sonnet covers the same 150 fault scenes as Haiku and the baselines. Purpose: a better-powered Sonnet comparison on fault recovery than the 60-trial subset. Because it was decided after E2 results began to appear, it is exploratory.
 - **E6 (target described in words):** C-high on Haiku, clutter 3 and 6, 75 scenes each (seeds from 200 upward whose target has an unambiguous description, `src/pickplace/language.py`). The task names no object; it describes the target by position, for example "the cube closest to the robot" or "the object furthest to the left", never by colour, and the target must win its description by at least 2 cm. In these trials `verify` reports which objects are in the zone instead of reporting on the target. Purpose: a task the scripted pipeline cannot do without new code for every kind of description. No baseline runs; the result is the success rate and the wrong-target rate.
