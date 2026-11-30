@@ -43,7 +43,7 @@ def main(argv: list[str] | None = None) -> None:
         "--methods",
         nargs="+",
         default=["B1", "B2"],
-        choices=["B1", "B2", "C-high", "C-low", "C-high-lift"],
+        choices=["B1", "B2", "C-high", "C-low", "C-high-lift", "C-high-regrasp"],
     )
     parser.add_argument("--seeds", type=parse_seeds, default=parse_seeds("1000-1004"))
     parser.add_argument("--clutter", type=int, nargs="+", default=[0, 3, 6])

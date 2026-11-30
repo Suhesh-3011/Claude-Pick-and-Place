@@ -76,3 +76,14 @@ def test_lift_variant_adds_only_the_rule(tmp_path):
     )
     assert lift.system.startswith(plain.system) and "lift straight up" in lift.system
     assert lift.tools == plain.tools
+
+
+def test_regrasp_variant_adds_both_rules(tmp_path):
+    ledger = Ledger.open(tmp_path / "l.json")
+    plain = ClaudePlanner(MockClient(lambda m: []), model=HAIKU, ledger=ledger, bucket="dev")
+    rules = ClaudePlanner(
+        MockClient(lambda m: []), model=HAIKU, ledger=ledger, bucket="dev", name="C-high-regrasp"
+    )
+    assert rules.system.startswith(plain.system)
+    assert "open the gripper" in rules.system and "lift straight up" in rules.system
+    assert {s.method for s in experiment_specs("E7F", HAIKU)} == {"C-high-regrasp"}

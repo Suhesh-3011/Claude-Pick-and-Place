@@ -43,7 +43,7 @@ Exploratory experiments, added on Nov 30 by a dated amendment and reported separ
 | E2X | Sonnet on all 150 fault scenes of E2 | 0 / 90 more |
 | E6 | The target described in words ("the cube closest to the robot"), which the scripted pipeline cannot read | 150 / 0 |
 | E7 | One added motion rule aimed at the failure seen in the pilot | 200 / 0 |
-| E7F | The same rule on the fault scenes of E2, where that habit caused every Haiku failure (decided after seeing E2) | 150 / 0 |
+| E7F | Gripper rules aimed at the habit behind Haiku's fault failures, on E2's fault scenes (decided after seeing E2) | 150 / 0 |
 
 Budget: $10 in total, enforced by a cost ledger that refuses to start a trial that might not fit. Measured cost per trial on development seeds: Haiku $0.0009, Sonnet $0.018.
 
