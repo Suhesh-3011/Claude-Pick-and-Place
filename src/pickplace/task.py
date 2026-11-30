@@ -22,9 +22,14 @@ class Task:
     tolerance: float  # metres from the zone centre that still counts
     table_height: float
     step_budget: int = DEFAULT_STEP_BUDGET
+    # Exploratory E6: the target described in words. When set, the planner is
+    # told this description instead of the target's name.
+    description: str = ""
 
     @classmethod
-    def from_scene(cls, scene: SceneSpec, step_budget: int = DEFAULT_STEP_BUDGET) -> Task:
+    def from_scene(
+        cls, scene: SceneSpec, step_budget: int = DEFAULT_STEP_BUDGET, description: str = ""
+    ) -> Task:
         return cls(
             target=scene.target,
             zone_x=scene.zone.x,
@@ -32,4 +37,5 @@ class Task:
             tolerance=scene.zone.tolerance,
             table_height=scene.table.height,
             step_budget=step_budget,
+            description=description,
         )

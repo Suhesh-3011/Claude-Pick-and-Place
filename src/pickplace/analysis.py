@@ -82,6 +82,16 @@ def disturbed(row: Row) -> bool:
     return row["max_distractor_shift"] > 0.01
 
 
+def exploratory(row: Row) -> bool:
+    """Trials from the exploratory experiments of amendment 1 (E2X, E6, E7)."""
+    s = row["spec"]
+    return (
+        s["condition"] == "language"
+        or s["method"] == "C-high-lift"
+        or (s.get("model") == SONNET and s["condition"] in FAULTS and s["seed"] >= 20)
+    )
+
+
 # ----- tables -----
 
 
@@ -149,7 +159,10 @@ def paired(
 # ----- the report -----
 
 
-def report(rows: list[Row]) -> str:
+def report(all_rows: list[Row]) -> str:
+    rows = [r for r in all_rows if not exploratory(r)]
+    extra = [r for r in all_rows if exploratory(r)]
+
     def pick(method: str, conditions: Iterable[str], model: str = "") -> list[Row]:
         conditions = set(conditions)
         return [
@@ -161,7 +174,12 @@ def report(rows: list[Row]) -> str:
             and r["spec"]["repeat"] == 0
         ]
 
-    out = ["# Results", "", f"{len(rows)} trials.", ""]
+    out = [
+        "# Results",
+        "",
+        f"{len(rows)} pre-registered trials, {len(extra)} exploratory trials (reported last).",
+        "",
+    ]
 
     def by_condition(r: Row) -> str:
         return f"{r['spec']['condition']} / {method_name(r)}"
@@ -228,8 +246,89 @@ def report(rows: list[Row]) -> str:
             f"All three repeats agree on {pct(agree, len(complete))} scenes.",
         ]
 
-    cost = sum(r.get("claude", {}).get("cost", 0.0) for r in rows)
+    if extra:
+        out += ["", exploratory_report(all_rows)]
+    cost = sum(r.get("claude", {}).get("cost", 0.0) for r in all_rows)
     out += ["", f"Total Claude cost in these results: ${cost:.4f}."]
+    return "\n".join(out)
+
+
+def exploratory_report(rows: list[Row]) -> str:
+    """Amendment 1: E2X, E6, E7. Uncorrected tests, reported as exploratory."""
+    out = ["## Exploratory experiments (amendment 1, not pre-registered)", ""]
+
+    def where(**want) -> list[Row]:
+        return [
+            r
+            for r in rows
+            if all(r["spec"].get(k) == v for k, v in want.items()) and r["spec"]["repeat"] == 0
+        ]
+
+    # E6: target described in words.
+    language = where(condition="language")
+    if language:
+        out += [
+            "### E6: target described in words (Haiku)",
+            "",
+            summary_table(language, lambda r: f"clutter {r['spec']['clutter']}"),
+            "",
+            label_table(language, lambda r: f"clutter {r['spec']['clutter']}"),
+            "",
+        ]
+        kinds: dict[str, list[bool]] = defaultdict(list)
+        for r in language:
+            kinds[r.get("description", "")].append(success(r))
+        out += ["| Description | Success |", "|---|---|"]
+        out += [f"| {k} | {pct(sum(v), len(v))} |" for k, v in sorted(kinds.items())]
+        out.append("")
+
+    # E7: the lift-first rule against plain C-high on the same E1 scenes.
+    lift = where(method="C-high-lift", condition="standard")
+    if lift:
+        plain = [
+            r
+            for r in where(method="C-high", condition="standard", model=HAIKU)
+            if r["spec"]["clutter"] in (3, 6) and r["spec"]["seed"] < 100
+        ]
+        out += [
+            "### E7: one added motion rule (Haiku, E1 scenes at clutter 3 and 6)",
+            "",
+            summary_table(plain + lift, method_name),
+            "",
+            "| Outcome | Pairs | C-high-lift | C-high | Only C-high-lift | Only C-high "
+            "| p (exact McNemar, uncorrected) |",
+            "|---|---|---|---|---|---|---|",
+        ]
+        for name, outcome in (("success", success), ("another object moved > 1 cm", disturbed)):
+            t = paired(lift, plain, outcome)
+            out.append(
+                f"| {name} | {t['pairs']} | {t['a']} | {t['b']} | {t['only_a']} | {t['only_b']} "
+                f"| {t['p']:.4f} |"
+            )
+        out.append("")
+
+    # E2X: Sonnet on all 50 E2 scenes.
+    sonnet = [r for r in where(model=SONNET) if r["spec"]["condition"] in FAULTS]
+    if any(r["spec"]["seed"] >= 20 for r in sonnet):
+        haiku = [r for r in where(model=HAIKU, method="C-high") if r["spec"]["condition"] in FAULTS]
+        b2 = [r for r in where(method="B2") if r["spec"]["condition"] in FAULTS]
+        out += [
+            "### E2X: Sonnet on all E2 fault scenes (seeds 0-49; 20-49 added by amendment 1)",
+            "",
+            summary_table(
+                sonnet + haiku + b2, lambda r: f"{r['spec']['condition']} / {method_name(r)}"
+            ),
+            "",
+            "| Comparison (all faults) | Pairs | First | Second | Only first | Only second "
+            "| p (uncorrected) |",
+            "|---|---|---|---|---|---|---|",
+        ]
+        for name, other in (("Sonnet vs Haiku", haiku), ("Sonnet vs B2", b2)):
+            t = paired(sonnet, other, success)
+            out.append(
+                f"| {name} | {t['pairs']} | {t['a']} | {t['b']} | {t['only_a']} | {t['only_b']} "
+                f"| {t['p']:.4f} |"
+            )
     return "\n".join(out)
 
 

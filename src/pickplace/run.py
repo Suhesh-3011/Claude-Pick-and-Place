@@ -40,7 +40,10 @@ def parse_seeds(text: str) -> list[int]:
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description="Run pick-and-place trials.")
     parser.add_argument(
-        "--methods", nargs="+", default=["B1", "B2"], choices=["B1", "B2", "C-high", "C-low"]
+        "--methods",
+        nargs="+",
+        default=["B1", "B2"],
+        choices=["B1", "B2", "C-high", "C-low", "C-high-lift"],
     )
     parser.add_argument("--seeds", type=parse_seeds, default=parse_seeds("1000-1004"))
     parser.add_argument("--clutter", type=int, nargs="+", default=[0, 3, 6])

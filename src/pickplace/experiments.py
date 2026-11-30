@@ -1,6 +1,8 @@
-"""The experiment plan as code: which trials make up E1 to E5.
+"""The experiment plan as code: which trials make up each experiment.
 
-Status: PROPOSED Nov 30; frozen together with docs/preregistration.md.
+E1 to E5 are pre-registered (docs/preregistration.md, frozen Nov 30). E2X, E6
+and E7 are exploratory, added by amendment 1 on Nov 30, and are reported
+separately from the pre-registered results.
 
 Experiment seeds are 0 to 999 and are never used during development. Every
 method in an experiment runs on the same seeds. The Sonnet subset uses the
@@ -25,15 +27,48 @@ PLAN = {
     "E3": (("standard",), "C-low", (), (0, 3, 6), range(50), range(20), 1),
     "E4": (NOISE, "C-high", ("B1", "B2"), (3,), range(50), (), 1),
     "E5": (("standard",), "C-high", (), (3,), range(30), (), 3),
+    # ----- exploratory (amendment 1) -----
+    # E2X: Sonnet on the rest of E2's scenes (seeds 20-49), so Sonnet covers all of E2.
+    # Baselines and Haiku already ran on these scenes in E2.
+    "E2X": (FAULTS, "C-high", (), (3,), (), range(20, 50), 1),
+    # E7: C-high with one added motion rule, on E1's clutter 3 and 6 scenes.
+    "E7": (("standard",), "C-high-lift", (), (3, 6), range(100), (), 1),
 }
+PREREGISTERED = ("E1", "E2", "E3", "E4", "E5")
+EXPLORATORY = ("E2X", "E6", "E7")
+LANGUAGE_PER_CLUTTER = 75
+LANGUAGE_FIRST_SEED = 200
 
 BUCKET = {HAIKU: "haiku", SONNET: "sonnet"}
+
+
+def language_seeds(clutter: int) -> list[int]:
+    """E6: the first seeds from 200 whose scene has an unambiguous description."""
+    from pickplace.language import describe_target
+    from pickplace.scene import generate_scene
+
+    seeds, seed = [], LANGUAGE_FIRST_SEED
+    while len(seeds) < LANGUAGE_PER_CLUTTER:
+        if describe_target(generate_scene(seed, clutter)):
+            seeds.append(seed)
+        seed += 1
+    return seeds
 
 
 def experiment_specs(experiment: str, model: str) -> list[TrialSpec]:
     """Every trial of one experiment for one model, baselines included (they are free)."""
     if model not in BUCKET:
         raise ValueError(f"no experiments planned for {model!r}")
+    if experiment == "E6":
+        # Exploratory: the target described in words, clutter 3 and 6, Haiku only. No
+        # baselines: the scripted pipeline has no way to read a description.
+        if model != HAIKU:
+            return []
+        return [
+            TrialSpec("C-high", seed, clutter, "language", 0, model)
+            for clutter in (3, 6)
+            for seed in language_seeds(clutter)
+        ]
     conditions, claude, baselines, clutters, haiku_seeds, sonnet_seeds, repeats = PLAN[experiment]
     seeds = haiku_seeds if model == HAIKU else sonnet_seeds
     reps = [0] if repeats == 1 else list(range(1, repeats + 1))
@@ -47,6 +82,8 @@ def experiment_specs(experiment: str, model: str) -> list[TrialSpec]:
     return specs
 
 
-def count(model: str) -> dict[str, int]:
+def count(model: str, experiments: tuple[str, ...] = PREREGISTERED) -> dict[str, int]:
     """Number of Claude trials per experiment for ``model``."""
-    return {name: sum(s.model == model for s in experiment_specs(name, model)) for name in PLAN}
+    return {
+        name: sum(s.model == model for s in experiment_specs(name, model)) for name in experiments
+    }

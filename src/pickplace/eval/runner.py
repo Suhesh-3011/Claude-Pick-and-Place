@@ -91,17 +91,27 @@ def run_trials(
             continue
         scene = generate_scene(spec.seed, spec.clutter)
         planner = make_planner(spec, scene)
+        description = ""
+        if spec.condition == "language":
+            from pickplace.language import describe_target
+
+            description = describe_target(scene) or ""
+            if not description:
+                raise ValueError(f"no unambiguous description for seed {spec.seed}")
         backend = make_backend(scene)
         hal, perception, fault = apply_condition(spec.condition, backend, scene)
         recorder = TruthRecorder(hal, backend, scene)
         started = time.perf_counter()
-        result = run_trial(backend, scene, planner, hal=recorder, perception=perception)
+        result = run_trial(
+            backend, scene, planner, hal=recorder, perception=perception, description=description
+        )
         record = getattr(planner, "record", None)
         data = {
             "trial_id": spec.trial_id,
             "spec": dataclasses.asdict(spec),
             "wall_time": time.perf_counter() - started,
             "fault": dataclasses.asdict(fault),
+            "description": description,
             "labels": label_trial(result, recorder, record.tool_errors if record else 0),
             **result_to_dict(result),
         }

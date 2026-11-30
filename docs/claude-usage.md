@@ -25,6 +25,7 @@ The code, tests and documentation in this repository were written by Claude, wor
 | Nov 29, 2026 | Reviewed the pilot transcripts and results: cost per trial, prompt-cache use, batched tool calls, and the trial where Claude pushed another object 69 mm. | The user ran the pilot on their laptop. |
 | Nov 30, 2026 | Wrote the fault and noise conditions, the failure labeller, C-low, the experiment plan as code, the experiment command with its freeze guard, and the proposed pre-registration. | The user asked for Claude's recommendations on the open decisions and to move faster; the pre-registration is frozen only after the user reviews it. |
 | Nov 30, 2026 (later) | Fixed two Sonnet request errors (thinking blocks dropped; Sonnet's thinking-off setting). Froze the pre-registration. | The user ran the Sonnet cost check and delegated the pre-registration approval to Claude to save time. |
+| Nov 30, 2026 (afternoon) | Built the write-up tools (figures, behaviour digest, GIF replay), proposed three exploratory experiments (E2X, E6, E7), built them and wrote amendment 1. | Asked whether the project was worth the time and how to get better results; chose all three additions. |
 
 ## What this means for the results
 

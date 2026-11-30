@@ -31,10 +31,13 @@ from pickplace.llm.prices import Usage, cost
 TOTAL_CAP = 10.00
 
 # Buckets and caps from the working plan (Nov 16). They sum to TOTAL_CAP.
+# Amended Nov 30 (pre-registration, amendment 1): $1.50 moved from haiku to
+# sonnet for the exploratory Sonnet fault extension; Haiku's measured cost
+# leaves it far below its new cap.
 DEFAULT_BUCKETS: dict[str, float] = {
     "dev": 1.00,  # development and the pilot, Haiku
-    "haiku": 3.50,  # experiments E1 to E5 on Haiku
-    "sonnet": 4.00,  # paired Sonnet subset
+    "haiku": 2.00,  # experiments E1 to E5, E6 and E7 on Haiku
+    "sonnet": 5.50,  # paired Sonnet subset and the E2 extension
     "reserve": 1.50,  # reruns after infrastructure failures
 }
 

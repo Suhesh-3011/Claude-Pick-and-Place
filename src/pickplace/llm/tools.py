@@ -226,6 +226,10 @@ def _run_action(actions: Actions, name: str, arguments: dict[str, Any]) -> dict[
         return {"gripper_width": _r(result.width)}
     if name == "verify":
         result = actions.verify()
+        if actions.task.description:
+            # The target is described, not named: report the zone, not the target,
+            # so verify does not reveal which object was meant.
+            return _zone_report(actions)
         return {
             "target_found": result.found,
             "distance_to_zone": _r(result.distance) if math.isfinite(result.distance) else None,
@@ -233,6 +237,19 @@ def _run_action(actions: Actions, name: str, arguments: dict[str, Any]) -> dict[
         }
     # An unknown tool costs no step: the model only learns it does not exist.
     raise ActionError(f"unknown tool {name!r}")
+
+
+def _zone_report(actions: Actions) -> dict[str, Any]:
+    task = actions.task
+    distances = sorted(
+        (math.hypot(d.pose.position[0] - task.zone_x, d.pose.position[1] - task.zone_y), d.name)
+        for d in actions.detections
+    )
+    return {
+        "objects_in_zone": [name for dist, name in distances if dist <= task.tolerance],
+        "closest_to_zone": distances[0][1] if distances else None,
+        "closest_distance": _r(distances[0][0]) if distances else None,
+    }
 
 
 def _detection(d) -> dict[str, Any]:

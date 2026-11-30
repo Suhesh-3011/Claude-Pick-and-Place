@@ -46,6 +46,7 @@ NOISE_LEVELS = {"low": (0.005, 0.05), "mid": (0.010, 0.10), "high": (0.020, 0.20
 
 CONDITIONS = (
     "standard",
+    "language",  # exploratory E6: standard scene, target described in words (see language.py)
     "fault_moved",
     "fault_wrong_pose",
     "fault_slip",
@@ -183,7 +184,7 @@ class NoisyPerception(_Delegate):
 def apply_condition(condition: str, backend: Backend, scene: SceneSpec):
     """Return (hal, perception, log) for a trial under ``condition``."""
     log = FaultLog(condition)
-    if condition == "standard":
+    if condition in ("standard", "language"):
         return backend, backend, log
     if condition == "fault_moved":
         return backend, MovedAfterFirstDetect(backend, scene, log), log
