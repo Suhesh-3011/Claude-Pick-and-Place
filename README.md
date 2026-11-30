@@ -2,8 +2,7 @@
 
 Can a language model plan robot manipulation as well as a classical pipeline, and where does it break? This project puts Claude in charge of a simulated Franka Panda arm through a small set of tools and compares it, on identical scenes, with a scripted inverse-kinematics baseline.
 
-> **Status (Nov 30, 2026): pre-registered results complete; exploratory experiments running.**
-> The pre-registration ([docs/preregistration.md](docs/preregistration.md)) was frozen before any experiment trial was run. All 2,190 pre-registered trials ran; the results below come from their result files.
+> **Status (Dec 1, 2026): complete.** 2,780 trials: 2,190 pre-registered, run after the pre-registration ([docs/preregistration.md](docs/preregistration.md)) was frozen, and 590 exploratory, added by dated amendments and reported separately. Total API cost $7.46. Every number below comes from the saved result files.
 
 ## Research question
 
@@ -49,9 +48,9 @@ Budget: $10 in total, enforced by a cost ledger that refuses to start a trial th
 
 ## Results
 
-2,190 pre-registered trials (1,200 baseline, 990 Claude), API cost $4.13 (plus $0.09 for the pilot and testing). Full tables: `python -m pickplace.analysis runs/experiments`. Failure analysis: [docs/failure-analysis.md](docs/failure-analysis.md).
+2,190 pre-registered trials (1,200 baseline, 990 Claude), API cost $4.13 (plus $0.09 for the pilot and testing). Full tables: [results/summary.md](results/summary.md). Every failed, false-success or disturbing Claude trial, step by step: [results/digest.md](results/digest.md). Failure analysis: [docs/failure-analysis.md](docs/failure-analysis.md).
 
-**In short:** on the standard task every method succeeds. When something goes wrong mid-task, Claude recovers where the open-loop script cannot, but a scripted retry loop still beats Claude Haiku, and Haiku's failures come from one identifiable habit: grasping again without reopening the gripper. Claude almost never claims a success it did not achieve.
+**In short:** on the standard task every method succeeds. When something goes wrong mid-task, Claude recovers where the open-loop script cannot, but a scripted retry loop still beats Claude Haiku, and Haiku's failures come from one identifiable habit: grasping again without reopening the gripper. Claude almost never claims a success it did not achieve. In exploratory follow-ups, one sentence in the prompt removed that habit and lifted Haiku to Sonnet's level at a fifteenth of the cost, and Claude handled targets described in words, which the scripted pipeline cannot do at all.
 
 | Pre-registered hypothesis | Result |
 |---|---|
@@ -79,7 +78,18 @@ The GIFs are replays of the saved trials; the replay tool checks that each ends 
 
 ### Exploratory experiments
 
-Added after the freeze by dated amendments and reported separately: E6 (target described in words), E7 and E7F (rules in the prompt aimed at the failures above), E2X (Sonnet on all fault scenes). Running; results will be added here.
+Added after the freeze by dated amendments 1 and 3 ([docs/preregistration.md](docs/preregistration.md)), analysed with uncorrected tests, and kept apart from the results above. E7F was designed after seeing E2's failures and was tested on the same scenes, so it shows that the fix works for the failures it was written for, not that it generalises.
+
+| Experiment | Result |
+|---|---|
+| **E7F**: Haiku with a gripper rule in the prompt (after an empty grasp, open and lift before anything else) on E2's 150 fault scenes | **148/150**, against 125/150 without the rule (24 scenes fixed, 1 lost; exact McNemar p < 0.001). Haiku never again grasped with a closed gripper (0 of 150 trials, against 37 of 150 without the rule). Same cost per trial, about $0.002 |
+| **E2X**: Sonnet on all 150 fault scenes (90 added to its 60) | **148/150**, against Haiku 125/150 (p < 0.001) and B2 150/150 (p = 0.5). About $0.025 to $0.035 per trial, 13 to 17 times Haiku's cost |
+| **E7**: Haiku with a lift-first rule on E1's 200 scenes at clutter 3 and 6 | Success unchanged (200/200 both), but **no object disturbed** (0/200, against 9/200; p = 0.004). Slightly less precise (median 2.9 mm against 2.5 mm) |
+| **E6**: the target described in words ("the cube closest to the robot", "the object furthest to the left"), never named, on 150 new scenes | **149/150**. The one failure picked the wrong object, from a slip in its own reasoning; it reported success. The scripted pipeline cannot do this task without new code for every kind of description |
+
+![Fault recovery](media/fault_recovery.png)
+
+The two scenes that both Haiku with the rule and Sonnet failed are the same wrong-pose scene (seed 28): the first, deliberately misplaced descent knocked the cylinder onto its side, where a top-down grasp cannot take it. B2 succeeded on that scene, and we could not find why its first attempt did not tip the cylinder.
 
 ## Architecture
 
@@ -137,6 +147,10 @@ python -m pickplace.sim.replay runs/experiments/results/<trial id>.json
 
 Claude is both the subject of the study (the planner under test) and the main author of the code. The details, including what was decided by a human, are in [docs/claude-usage.md](docs/claude-usage.md).
 
+## Licence
+
+MIT, see [LICENSE](LICENSE).
+
 ## Third-party assets
 
 The Franka Emika Panda model in `src/pickplace/sim/assets/franka_emika_panda` is copied unmodified from [MuJoCo Menagerie](https://github.com/google-deepmind/mujoco_menagerie) under the Apache 2.0 licence. The exact commit is recorded in `SOURCE.md` in that folder.
@@ -151,4 +165,6 @@ These are fixed by the design and will be restated next to the results:
 - The faults are injected at fixed points of the task, and each trial has at most one.
 - The comparison with a larger Claude model uses a small paired sample. It shows direction, it is not a powered test.
 - The task is easy: every method succeeds on it, and all placements land far inside the 20 mm tolerance, so it cannot separate the methods on precision.
+- The prompt rules of E7 and E7F were written after seeing the failures and tested on the same scenes. A fresh set of scenes would be needed to show that they generalise.
+- E6's descriptions are spatial only (nearest, furthest, left, right), chosen so the referent is never ambiguous; real instructions are messier.
 - Replays on a different operating system can diverge when an object tumbles, because small floating-point differences grow; the replay tool checks the end state and warns when it does not match.

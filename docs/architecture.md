@@ -1,6 +1,6 @@
 # Architecture
 
-Status: accepted on Nov 16, 2026 as the working design. Numeric defaults can change until the Nov 24 checkpoint, when they are frozen.
+Status: accepted on Nov 16, 2026; settings frozen with the pre-registration on Nov 30, 2026.
 
 ## Design decisions
 
@@ -106,7 +106,7 @@ What this means for the design: with exact perception the baselines are at the c
 
 Code in `src/pickplace/llm/`. Nothing there imports mujoco or needs the network; the real API client imports the `anthropic` package only when it is built (`pip install -e .[claude]`).
 
-**Tools** (`llm/tools.py`, status: proposed Nov 26). Six tools map one to one onto `Actions` (`detect`, `plan_grasp`, `move_to`, `grasp`, `release`, `verify`), so a Claude step and a baseline step are the same thing and share one budget. A seventh, `finish`, ends the trial, says whether Claude believes it succeeded, and costs no step. Tool results are compact JSON text, never images: lengths in metres rounded to 1 mm, angles in radians rounded to 3 decimals, and `steps_left` on every result. A failed action comes back as an error result and still uses its step; an unknown tool name uses no step.
+**Tools** (`llm/tools.py`, frozen Nov 30). Six tools map one to one onto `Actions` (`detect`, `plan_grasp`, `move_to`, `grasp`, `release`, `verify`), so a Claude step and a baseline step are the same thing and share one budget. A seventh, `finish`, ends the trial, says whether Claude believes it succeeded, and costs no step. Tool results are compact JSON text, never images: lengths in metres rounded to 1 mm, angles in radians rounded to 3 decimals, and `steps_left` on every result. A failed action comes back as an error result and still uses its step; an unknown tool name uses no step.
 
 **The loop** (`llm/planner.py`). One trial is one conversation: a fixed system prompt (identical for every trial), the tools, and a first message with the task (target name, zone, tolerance, table height, step budget; no object poses). The conversation ends when Claude calls `finish`, when the step budget runs out, after 30 turns, when Claude stops calling tools twice in a row, or when the trial's own cost reaches its cap. The reason is recorded. Every transcript records a short hash of the system prompt and tools (`prompt_version`), so results can be tied to the exact prompt.
 
@@ -133,7 +133,7 @@ Caching note: very short prompts are not cached by the API. The system prompt an
 
 ## Conditions, failure labels and experiments
 
-**Conditions** (`eval/conditions.py`, proposed Nov 30) are wrappers around the robot or perception port, built per trial from the seed, so every method meets the same fault at the same point of the task: the target moved 8 cm after its first detection, a first detection 4 cm off, a grip that lets go on the first sideways carry, or Gaussian noise on every detection at three levels. The runner records whether and how each fault fired.
+**Conditions** (`eval/conditions.py`, frozen Nov 30) are wrappers around the robot or perception port, built per trial from the seed, so every method meets the same fault at the same point of the task: the target moved 8 cm after its first detection, a first detection 4 cm off, a grip that lets go on the first sideways carry, or Gaussian noise on every detection at three levels. The runner records whether and how each fault fired.
 
 **Failure labels** (`eval/labels.py`). A `TruthRecorder` wraps the robot port and, after every robot action, records from ground truth how high each object is and how high the gripper is. `label_trial` turns that into one label (success, success_disturbed, no_grasp, wrong_target, grasp_failed, dropped, placed_out_of_tolerance) plus flags (false success, budget exhausted, blocked move, tool errors, disturbed). Labels never use the planner's own report.
 
@@ -158,11 +158,11 @@ Caching note: very short prompts are not cached by the API. The system prompt an
 | `pickplace.hal.fake.FakeBackend` | Fast deterministic tests. Kinematic, no collisions, not physics. Never used for results. | done |
 | `pickplace.sim.backend.MuJoCoBackend` (MuJoCo 4.0.1, Franka Panda from MuJoCo Menagerie) | All experiments | done: all four ports, tested |
 
-## Not decided yet
+## Decisions settled at the freeze (Nov 30)
 
-- Whether to change the standard task given the ceiling above. Closer spacing was tried and does not help. Candidates that target the Claude planners instead: a long block that fits the gripper one way, and look-alike distractors.
-- Which seeds are development seeds and which are experiment seeds. The runner already refuses seeds below 1000 (proposed: experiment seeds are 0 to 999).
-- Fault trigger rules (when a slip or displacement fires), and the grip-strength value that counts as a slip fault.
-- Approval of the high-level tool schemas and the units and rounding in tool results (proposed above).
-- Whether the low-level Claude tools map yaw into the supported range automatically or leave that to the model.
-- Exact tolerances for "reached" and "at rest": set from the pilot, frozen Nov 24.
+- The standard task was kept as it is; the ceiling is reported honestly, and the comparisons that separate the methods come from faults, noise and the exploratory experiments.
+- Experiment seeds are 0 to 999, development seeds 1000 and above; the runner enforces this.
+- Fault triggers: the moved and wrong-pose faults fire on the first detection, the slip on the first sideways move of more than 5 cm while holding, with grip strength set to 0 for that move.
+- The high-level tool schemas and the units and rounding in tool results were frozen as described above.
+- Both Claude methods share `move_to`, which maps yaw into the reachable range.
+- "Reached": within 1 mm and 0.02 rad with the arm stopped. "At rest": under 5 mm/s and 0.1 rad/s after a 1 s settle.

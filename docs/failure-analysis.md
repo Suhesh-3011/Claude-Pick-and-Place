@@ -1,6 +1,6 @@
 # Failure analysis
 
-Status: **pre-registered results complete (Nov 30, 2026). The exploratory experiments (E2X, E6, E7, E7F) are added once their run has finished.**
+Status: **complete (Dec 1, 2026).** The pre-registered results come first; the exploratory experiments (amendments 1 and 3) are in their own section at the end.
 
 All numbers here come from the result files of the frozen pre-registered run (2,190 trials) and can be regenerated with `python -m pickplace.analysis` and `python -m pickplace.digest`. "Haiku" and "Sonnet" mean the C-high method on Claude Haiku 5.5 and Claude Sonnet 5.5 unless C-low is named.
 
@@ -77,7 +77,7 @@ finish(success=false): "Four grasp attempts failed: each descent pushed the red 
 
 On the same scene Sonnet released the gripper after the empty grasp, lifted, re-detected and succeeded (replay: [media/C-high-claude-sonnet-5-5_fault_moved_s2_c3_r0.gif](../media/C-high-claude-sonnet-5-5_fault_moved_s2_c3_r0.gif)).
 
-Exploratory experiment E7F tests whether stating the habit as a rule in the prompt removes these failures (amendment 3); its result is added below once it has run.
+Exploratory experiment E7F tests whether stating the habit as a rule in the prompt removes these failures (amendment 3); see the last section.
 
 ## Disturbing other objects
 
@@ -117,3 +117,44 @@ In E5, Haiku ran 30 standard scenes three times each and succeeded every time, s
 ## Representative transcripts
 
 Every Claude trial's full transcript is saved, and every failed, false-success or disturbing trial is collected, grouped by label, by `python -m pickplace.digest runs/experiments`. The excerpts above are from the trials replayed in the GIFs.
+
+## Exploratory experiments
+
+These were added after the pre-registration was frozen (amendments 1 and 3), use uncorrected tests and should be read as follow-ups, not confirmations.
+
+### E7F: telling Haiku about its habit
+
+Haiku ran the 150 E2 fault scenes again with one paragraph added to its system prompt: if a grasp comes back empty, open the gripper and lift straight up before anything else, always make sure the gripper is open before descending, and lift straight up after grasping before moving sideways.
+
+| Fault | Haiku | Haiku with the rule | Sonnet | B2 |
+|---|---|---|---|---|
+| Target moved after the first detection | 35/50 | 50/50 | 50/50 | 50/50 |
+| First reported pose 4 cm off | 40/50 | 49/50 | 48/50 | 50/50 |
+| Grip released while carrying | 50/50 | 49/50 | 50/50 | 50/50 |
+| **All faults** | **125/150** | **148/150** | **148/150** | **150/150** |
+
+The rule fixed 24 scenes and lost 1 (exact McNemar p < 0.001). Haiku followed it every time: in no trial did it grasp again with a closed gripper (37 of 150 trials had done so without the rule). Cost and steps were unchanged (about $0.002 and a median of 20 steps per trial). Haiku with the rule now matches Sonnet on these scenes at about a fifteenth of the price, and comes within 2 scenes of the scripted B2.
+
+The caveat matters: the rule was written after reading these failures and was tested on the same scenes. It shows that the diagnosis was right, because fixing that one habit removed almost all the failures, not that the rule would help as much on different faults.
+
+The remaining failures:
+
+- **Wrong-pose seed 28** (failed by both Haiku with the rule and Sonnet): the first, deliberately misplaced descent knocked the cylinder onto its side. A top-down grasp cannot take a lying cylinder, and every attempt pushed it further until it was out of the arm's reach. Both Claude methods recognised what was happening and stopped with `success: false`. B2 succeeded on this scene with what looks like the same first steps; we did not find out why its first descent did not tip the cylinder.
+- **Slip seed 26** (Haiku with the rule): after the slip, Claude re-grasped and carried the cylinder to the zone, but it came to rest 40 mm from the centre after release, with too few steps left for another try.
+- **Wrong-pose seed 29** (Sonnet): the same tipping as seed 28; the cylinder rolled off the table.
+
+### E7: lifting first, on the standard task
+
+With the lift-first rule, Haiku moved no other object in 200 standard scenes at clutter 3 and 6, against 9 of 200 without it (p = 0.004); success stayed at 200/200. It cost a little precision (median placement error 2.9 mm against 2.5 mm) and one step (median 11 against 10). This confirms the pilot's diagnosis of the disturbances: they came from moving sideways straight from grasp height.
+
+### E2X: Sonnet on all fault scenes
+
+Over all 150 fault scenes Sonnet recovered from 148, against Haiku's 125 (p < 0.001) and B2's 150 (p = 0.5). It always reopened the gripper after an empty grasp. Its two failures are the tipped-cylinder scenes above. Each Sonnet fault trial cost $0.025 to $0.035, 13 to 17 times as much as Haiku.
+
+### E6: targets described in words
+
+In 150 new scenes (75 at clutter 3, 75 at clutter 6), Claude was given a description instead of the target's name, such as "the cube closest to the robot" or "the object furthest to the left", never mentioning colour, and the target always won its description by at least 2 cm. Haiku placed the right object in 149. Its `verify` in these trials reported only which objects were in the zone, so it could not learn the answer from the tool. Five successful trials moved another object more than 1 cm.
+
+The one failure (seed 271, "the cylinder closest to the robot") is a reasoning slip. Haiku wrote that the orange cylinder was about 0.45 m from the robot and the yellow one about 0.48 m. In fact the yellow cylinder was the nearer, at 0.48 m; the orange cylinder was 0.67 m away, and 0.46 m was the distance of the orange cube. It moved the orange cylinder, saw it in the zone, and reported success. This is a false success the referee caught, and the only wrong-target trial in the project.
+
+The scripted baselines are not in this table because they cannot do the task: picking "the cylinder closest to the robot" needs code written for that kind of description. That is the clearest advantage of a language-model planner seen here, and it comes at about $0.001 and 11 seconds per trial.

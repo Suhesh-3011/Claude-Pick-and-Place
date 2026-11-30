@@ -27,6 +27,7 @@ The code, tests and documentation in this repository were written by Claude, wor
 | Nov 30, 2026 (later) | Fixed two Sonnet request errors (thinking blocks dropped; Sonnet's thinking-off setting). Froze the pre-registration. | The user ran the Sonnet cost check and delegated the pre-registration approval to Claude to save time. |
 | Nov 30, 2026 (afternoon) | Built the write-up tools (figures, behaviour digest, GIF replay), proposed three exploratory experiments (E2X, E6, E7), built them and wrote amendment 1. | Asked whether the project was worth the time and how to get better results; chose all three additions. |
 | Nov 30, 2026 (evening) | Checked the 2,190 pre-registered trials, ran the analysis, found the main failure mechanism (grasping again with a closed gripper), revised E7F before it ran, fixed the Sonnet budget for E2X, drew the figures, rendered and checked the GIF replays, and wrote the results and failure analysis. Every number was checked against the result files; one wrong table row was caught and fixed this way. | Ran all experiments on their laptop and uploaded the results. |
+| Dec 1, 2026 (night of Nov 30) | Checked the 590 exploratory trials, analysed E6, E7, E7F and E2X, read the remaining failures, added the fault-recovery figure, wrote the exploratory sections, and added the MIT licence and the committed results tables. Every number was checked against the result files. | Ran the exploratory experiments and uploaded the results; chose the MIT licence. |
 
 ## What this means for the results
 

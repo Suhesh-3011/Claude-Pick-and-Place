@@ -1,12 +1,12 @@
 """The high-level tools Claude is given (method C-high), and how calls are carried out.
 
-Status: PROPOSED (Nov 26), awaiting approval at the checkpoint.
+Status: frozen with the pre-registration (Nov 30, 2026).
 
 The six action tools map one to one onto ``Actions``, so a Claude step and a
 baseline step are the same thing and share one budget. A seventh tool,
 ``finish``, ends the trial and costs no step.
 
-Units and rounding in tool results (proposed):
+Units and rounding in tool results:
 - lengths in metres, rounded to 3 decimals (1 mm), matching what ``move_to``
   takes as input, so numbers can be copied straight across;
 - angles in radians, rounded to 3 decimals (about 0.06 degrees);

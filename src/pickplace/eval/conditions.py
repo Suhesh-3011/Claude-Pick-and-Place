@@ -4,7 +4,7 @@ Every condition is built from the same seed in the same way for every method,
 so all methods face the same fault at the same moment of the task (the first
 detection, the first transport move) and the same noise.
 
-Conditions (status: PROPOSED Nov 30, frozen at the checkpoint):
+Conditions (frozen with the pre-registration, Nov 30; "language" added by amendment 1):
 
 ``standard``
     No change.
