@@ -15,6 +15,8 @@ dependencies = []
 sim = ["mujoco==4.0.1", "numpy>=1.26"]
 # The real Claude API. Not needed for tests: CI uses the mock client.
 claude = ["anthropic>=0.40"]
+# Figures and GIF replays for the write-up.
+media = ["matplotlib>=3.8", "pillow>=10"]
 dev = ["pytest>=8", "ruff>=0.6"]
 
 [tool.setuptools.packages.find]

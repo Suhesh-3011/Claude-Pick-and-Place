@@ -2,9 +2,8 @@
 
 Can a language model plan robot manipulation as well as a classical pipeline, and where does it break? This project puts Claude in charge of a simulated Franka Panda arm through a small set of tools and compares it, on identical scenes, with a scripted inverse-kinematics baseline.
 
-> **Status (Nov 16, 2026): early build. There are no experimental results yet.**
-> Done: hardware abstraction layer, an in-memory test backend, the seeded scene generator, the MuJoCo backend (Panda arm with inverse kinematics, gripper, perception, ground truth and fault hooks), the shared action layer, the grasp planner, baselines B1 and B2, and the success referee, with tests and CI.
-> Not done: the Claude planner, fault injector, pose noise, the experiment runner, every experiment.
+> **Status (Nov 30, 2026): experiments running. There are no experimental results yet.**
+> The pre-registration ([docs/preregistration.md](docs/preregistration.md)) was frozen on Nov 30, before any experiment trial was run. Everything needed for the experiments is built and tested; the results section is filled in only from the actual runs.
 
 ## Research question
 
@@ -21,21 +20,23 @@ Pick a named target object and place it inside a target zone. A trial succeeds w
 | B1 | Scripted baseline: inverse kinematics and a top-down grasp planner, no recovery |
 | B2 | The same baseline with a verify-and-retry loop |
 | C-high | Claude with high-level tools: detect, plan_grasp, move_to, grasp, release, verify |
-| C-low | Claude with low-level tools: it chooses end-effector coordinates itself |
+| C-low | Claude without the grasp planner: it works out where and how to grip from the detections and the gripper's geometry |
 
 Every method gets the same seeds, the same perception, the same step budget and the same timeout.
 
-## Planned experiments
+## Experiments
 
-Trial counts are plans, not results. They are fixed in `docs/preregistration.md` before anything is run.
+Fixed in [docs/preregistration.md](docs/preregistration.md) before any experiment trial was run. Claude runs on Claude Haiku 5.5 for every experiment, and on Claude Sonnet 5.5 for a paired subset. Baselines run on every scene.
 
-| ID | Question |
-|---|---|
-| E1 | Standard pick-and-place at clutter 0, 3 and 6 |
-| E2 | Fault recovery: object slips, object moved after detection, wrong pose reported |
-| E3 | Precision: low-level versus high-level tools |
-| E4 | Perception error: pose noise at three levels |
-| E5 | Run-to-run variance of the Claude planner |
+| ID | Question | Claude trials (Haiku / Sonnet) |
+|---|---|---|
+| E1 | Standard pick-and-place at clutter 0, 3 and 6 | 300 / 30 |
+| E2 | Fault recovery: target moved after detection, wrong first pose, slip while carrying | 150 / 60 |
+| E3 | Precision: Claude without the grasp planner (C-low) | 150 / 60 |
+| E4 | Perception noise at three levels | 150 / 0 |
+| E5 | Run-to-run agreement: 30 scenes, 3 repeats | 90 / 0 |
+
+Budget: $10 in total, enforced by a cost ledger that refuses to start a trial that might not fit. Measured cost per trial on development seeds: Haiku $0.0009, Sonnet $0.018.
 
 ## Results
 
@@ -51,9 +52,11 @@ src/pickplace/
   scene/    scenes as data and the seeded generator              no mujoco
   skills/   the six shared actions and the grasp planner          no mujoco
   baselines/ B1 and B2                                            no mujoco
-  eval/     success referee and the trial runner                  no mujoco
+  eval/     referee, conditions (faults, noise), failure labels, runner   no mujoco
   llm/      Claude planner: tools, tool-use loop, API and mock clients, prices, cost ledger
-  sim/      MuJoCo backend: model, inverse kinematics, motion    the only package importing mujoco
+  experiments.py, run_experiment.py   the pre-registered experiments
+  analysis.py, plots.py, digest.py    results tables and tests, figures, behaviour digest
+  sim/      MuJoCo backend: model, inverse kinematics, motion, replay to GIF   the only package importing mujoco
             assets/franka_emika_panda/   Panda model from MuJoCo Menagerie (Apache 2.0)
 tests/unit/ runs anywhere, no simulator needed
 tests/sim/  needs mujoco==4.0.1
@@ -78,6 +81,19 @@ The last command runs the baselines and a free mock of the Claude planner. Add `
 
 The scene command prints one generated scene as JSON; the same seed always gives the same bytes. The view command opens that scene in the MuJoCo viewer with the arm holding its home pose.
 
+### Reproducing the experiments
+
+```bat
+scripts\run_all.bat
+python -m pickplace.analysis runs/experiments > results.md
+python -m pip install -e ".[media]"
+python -m pickplace.plots runs/experiments --out media
+python -m pickplace.digest runs/experiments > digest.md
+python -m pickplace.sim.replay runs/experiments/results/<trial id>.json
+```
+
+`run_all.bat` runs every pre-registered experiment and can be stopped and restarted without repeating or re-paying for a finished trial. Every Claude trial is saved with its full transcript, so the tables can be re-checked and any trial replayed as a GIF without calling the API again.
+
 ## How Claude was used
 
 Claude is both the subject of the study (the planner under test) and the main author of the code. The details, including what was decided by a human, are in [docs/claude-usage.md](docs/claude-usage.md).
@@ -92,4 +108,6 @@ These are fixed by the design and will be restated next to the results:
 
 - Simulation only. Nothing here has been run on a real robot.
 - Perception is the simulator's true object poses, plus controlled noise. There is no camera pipeline.
+- One task family (top-down pick-and-place of small cubes and cylinders) and one robot.
+- The faults are injected at fixed points of the task, and each trial has at most one.
 - The comparison with a larger Claude model uses a small paired sample. It shows direction, it is not a powered test.
