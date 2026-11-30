@@ -7,7 +7,7 @@ from pickplace.analysis import holm, mcnemar_exact, wilson
 
 def test_wilson_matches_known_values():
     low, high = wilson(10, 10)
-    assert high == 1.0 and low == pytest.approx(0.7225, abs=1e-3)
+    assert high == pytest.approx(1.0) and low == pytest.approx(0.7225, abs=1e-3)
     low, high = wilson(5, 10)
     assert (low, high) == pytest.approx((0.2366, 0.7634), abs=1e-3)
 
