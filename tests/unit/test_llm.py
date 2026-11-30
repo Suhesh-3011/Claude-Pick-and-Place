@@ -265,3 +265,27 @@ def test_the_c_high_prompt_is_unchanged_since_the_pilot(scene, ledger):
     planner, _ = planner_for(scene, ledger)
     run_trial(FakeBackend(scene), scene, planner)
     assert planner.record.prompt_version == "9d9d018d9f8b"
+
+
+def test_thinking_blocks_are_sent_back_unchanged_and_thinking_is_disabled(scene, ledger):
+    thinking = {"type": "thinking", "thinking": "Plan the grasp.", "signature": "sig123"}
+    inner = ScriptedPolicy(Task.from_scene(scene))
+    client = MockClient(lambda messages: [thinking, *inner(messages)])
+    planner = ClaudePlanner(client, model=HAIKU, ledger=ledger, bucket="dev")
+    result = run_trial(FakeBackend(scene), scene, planner)
+    assert result.outcome.success
+    assert client.requests[0]["thinking"] == {"type": "disabled"}
+    second_turn = client.requests[1]["messages"][1]
+    assert second_turn["role"] == "assistant" and second_turn["content"][0] == thinking
+
+
+def test_unknown_sdk_blocks_keep_all_their_fields():
+    from pickplace.llm.planner import _block_to_dict
+
+    class Redacted:
+        type = "redacted_thinking"
+
+        def model_dump(self, exclude_none=False):
+            return {"type": "redacted_thinking", "data": "abc"}
+
+    assert _block_to_dict(Redacted()) == {"type": "redacted_thinking", "data": "abc"}
