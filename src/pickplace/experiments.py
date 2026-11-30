@@ -33,9 +33,11 @@ PLAN = {
     "E2X": (FAULTS, "C-high", (), (3,), (), range(20, 50), 1),
     # E7: C-high with one added motion rule, on E1's clutter 3 and 6 scenes.
     "E7": (("standard",), "C-high-lift", (), (3, 6), range(100), (), 1),
+    # E7F (amendment 3, decided after seeing E2): the same rule on E2's fault scenes.
+    "E7F": (FAULTS, "C-high-lift", (), (3,), range(50), (), 1),
 }
 PREREGISTERED = ("E1", "E2", "E3", "E4", "E5")
-EXPLORATORY = ("E2X", "E6", "E7")
+EXPLORATORY = ("E2X", "E6", "E7", "E7F")
 LANGUAGE_PER_CLUTTER = 75
 LANGUAGE_FIRST_SEED = 200
 

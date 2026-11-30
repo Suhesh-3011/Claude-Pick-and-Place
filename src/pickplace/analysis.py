@@ -83,7 +83,7 @@ def disturbed(row: Row) -> bool:
 
 
 def exploratory(row: Row) -> bool:
-    """Trials from the exploratory experiments of amendment 1 (E2X, E6, E7)."""
+    """Trials from the exploratory experiments of amendments 1 and 3 (E2X, E6, E7, E7F)."""
     s = row["spec"]
     return (
         s["condition"] == "language"
@@ -283,7 +283,7 @@ def exploratory_report(rows: list[Row]) -> str:
         out.append("")
 
     # E7: the lift-first rule against plain C-high on the same E1 scenes.
-    lift = where(method="C-high-lift", condition="standard")
+    lift = where(method="C-high-lift", condition="standard")  # E7 only
     if lift:
         plain = [
             r
@@ -301,6 +301,32 @@ def exploratory_report(rows: list[Row]) -> str:
         ]
         for name, outcome in (("success", success), ("another object moved > 1 cm", disturbed)):
             t = paired(lift, plain, outcome)
+            out.append(
+                f"| {name} | {t['pairs']} | {t['a']} | {t['b']} | {t['only_a']} | {t['only_b']} "
+                f"| {t['p']:.4f} |"
+            )
+        out.append("")
+
+    # E7F: the lift rule on E2's fault scenes, against plain C-high in E2.
+    lift_faults = [r for r in where(method="C-high-lift") if r["spec"]["condition"] in FAULTS]
+    if lift_faults:
+        plain_faults = [
+            r for r in where(method="C-high", model=HAIKU) if r["spec"]["condition"] in FAULTS
+        ]
+        out += [
+            "### E7F: the motion rule on E2's fault scenes (Haiku; decided after seeing E2)",
+            "",
+            summary_table(
+                plain_faults + lift_faults,
+                lambda r: f"{r['spec']['condition']} / {method_name(r)}",
+            ),
+            "",
+            "| Outcome (all faults) | Pairs | C-high-lift | C-high | Only C-high-lift "
+            "| Only C-high | p (exact McNemar, uncorrected) |",
+            "|---|---|---|---|---|---|---|",
+        ]
+        for name, outcome in (("success", success), ("another object moved > 1 cm", disturbed)):
+            t = paired(lift_faults, plain_faults, outcome)
             out.append(
                 f"| {name} | {t['pairs']} | {t['a']} | {t['b']} | {t['only_a']} | {t['only_b']} "
                 f"| {t['p']:.4f} |"
