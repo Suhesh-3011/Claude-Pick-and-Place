@@ -2,8 +2,8 @@
 
 Can a language model plan robot manipulation as well as a classical pipeline, and where does it break? This project puts Claude in charge of a simulated Franka Panda arm through a small set of tools and compares it, on identical scenes, with a scripted inverse-kinematics baseline.
 
-> **Status (Nov 30, 2026): experiments running. There are no experimental results yet.**
-> The pre-registration ([docs/preregistration.md](docs/preregistration.md)) was frozen on Nov 30, before any experiment trial was run. Everything needed for the experiments is built and tested; the results section is filled in only from the actual runs.
+> **Status (Nov 30, 2026): pre-registered results complete; exploratory experiments running.**
+> The pre-registration ([docs/preregistration.md](docs/preregistration.md)) was frozen before any experiment trial was run. All 2,190 pre-registered trials ran; the results below come from their result files.
 
 ## Research question
 
@@ -49,7 +49,37 @@ Budget: $10 in total, enforced by a cost ledger that refuses to start a trial th
 
 ## Results
 
-None yet. This section stays empty until the experiments have actually been run.
+2,190 pre-registered trials (1,200 baseline, 990 Claude), API cost $4.13 (plus $0.09 for the pilot and testing). Full tables: `python -m pickplace.analysis runs/experiments`. Failure analysis: [docs/failure-analysis.md](docs/failure-analysis.md).
+
+**In short:** on the standard task every method succeeds. When something goes wrong mid-task, Claude recovers where the open-loop script cannot, but a scripted retry loop still beats Claude Haiku, and Haiku's failures come from one identifiable habit: grasping again without reopening the gripper. Claude almost never claims a success it did not achieve.
+
+| Pre-registered hypothesis | Result |
+|---|---|
+| H1a: every method succeeds on at least 95% of standard trials | **Supported.** B1, B2 and Haiku 300/300, Sonnet 30/30 |
+| H1b: Claude moves other objects more often than B2 | **Supported.** Haiku moved another object > 1 cm in 9/300 trials, B2 in 0/300 (exact McNemar, Holm-adjusted p = 0.008) |
+| H2: Claude recovers from faults more often than B1 | **Supported.** Haiku 125/150, B1 2/150 (p < 0.001) |
+| H2: Claude against B2 (no direction predicted) | **B2 better.** B2 150/150, Haiku 125/150 (p < 0.001) |
+| H3: Claude without the grasp planner succeeds less often | **Not supported.** C-low 149/150, C-high 150/150 (p = 1.0); C-low is slightly less precise (median placement error 3.1 mm against 2.5 mm) |
+
+![Success by condition](media/success_by_condition.png)
+
+Other findings (descriptive):
+
+- **Sonnet recovered from every fault** on its 60 scenes. On those scenes Haiku recovered from 54.
+- **Haiku's 25 fault failures:** in 23 of them, after an empty grasp it grasped again without reopening the gripper, so the closed fingers pushed the target away. Trials where it reopened first: 59 of 61 succeeded. Sonnet always reopened.
+- **Honest failure:** Claude reported success wrongly in 4 of 990 trials. The open-loop baseline B1 did so in 189 of 600, B2 in 4 of 600.
+- **Heavy perception noise:** Haiku 34/50, B2 29/50, B1 21/50 (Haiku against B2 is within chance).
+- **Cost and speed:** Haiku about $0.001 per trial and 11 s, Sonnet $0.016 to $0.035 and 18 s, the baselines 1 s and nothing.
+
+| Haiku, target moved after detection: grasps again with a closed gripper and fails | Sonnet, same scene: reopens, lifts, re-detects and succeeds |
+|---|---|
+| ![Haiku failure](media/C-high-claude-haiku-5-5_fault_moved_s2_c3_r0.gif) | ![Sonnet recovery](media/C-high-claude-sonnet-5-5_fault_moved_s2_c3_r0.gif) |
+
+The GIFs are replays of the saved trials; the replay tool checks that each ends where the recorded trial ended.
+
+### Exploratory experiments
+
+Added after the freeze by dated amendments and reported separately: E6 (target described in words), E7 and E7F (rules in the prompt aimed at the failures above), E2X (Sonnet on all fault scenes). Running; results will be added here.
 
 ## Architecture
 
@@ -120,3 +150,5 @@ These are fixed by the design and will be restated next to the results:
 - One task family (top-down pick-and-place of small cubes and cylinders) and one robot.
 - The faults are injected at fixed points of the task, and each trial has at most one.
 - The comparison with a larger Claude model uses a small paired sample. It shows direction, it is not a powered test.
+- The task is easy: every method succeeds on it, and all placements land far inside the 20 mm tolerance, so it cannot separate the methods on precision.
+- Replays on a different operating system can diverge when an object tumbles, because small floating-point differences grow; the replay tool checks the end state and warns when it does not match.

@@ -75,30 +75,25 @@ def success_by_condition(rows, path: Path) -> None:
 
     fig, ax = plt.subplots(figsize=(11, 4.2), dpi=150)
     width = 0.8 / len(methods)
-    for i, method in enumerate(methods):
-        xs, ys, low, high = [], [], [], []
-        for j, condition in enumerate(conditions):
-            outcomes = cells.get((condition, method))
-            if not outcomes:
-                continue
+    for j, condition in enumerate(conditions):
+        present = [m for m in methods if cells.get((condition, m))]
+        start = j - width * len(present) / 2  # centre the bars that exist for this condition
+        for i, method in enumerate(present):
+            outcomes = cells[(condition, method)]
             k, n = sum(outcomes), len(outcomes)
             lo, hi = wilson(k, n)
-            xs.append(j - 0.4 + width * (i + 0.5))
-            ys.append(100 * k / n)
-            low.append(max(0.0, 100 * (k / n - lo)))
-            high.append(max(0.0, 100 * (hi - k / n)))
-        ax.bar(
-            xs,
-            ys,
-            width=width * 0.9,
-            color=COLORS[method],
-            label=method,
-            edgecolor="white",
-            linewidth=1,
-        )
-        ax.errorbar(xs, ys, yerr=[low, high], fmt="none", ecolor=TEXT_2, elinewidth=1, capsize=0)
-        for x, y in zip(xs, ys, strict=True):
-            if y == 0:  # a zero bar has no height: mark it so it is not read as missing
+            x, y = start + width * (i + 0.5), 100 * k / n
+            ax.bar(x, y, width=width * 0.9, color=COLORS[method], edgecolor="white", linewidth=1)
+            ax.errorbar(
+                [x],
+                [y],
+                yerr=[[max(0.0, y - 100 * lo)], [max(0.0, 100 * hi - y)]],
+                fmt="none",
+                ecolor=TEXT_2,
+                elinewidth=1,
+                capsize=0,
+            )
+            if k == 0:  # a zero bar has no height: mark it so it is not read as missing
                 ax.plot(
                     [x - width * 0.4, x + width * 0.4],
                     [0.6, 0.6],
@@ -107,6 +102,8 @@ def success_by_condition(rows, path: Path) -> None:
                     solid_capstyle="butt",
                 )
                 ax.annotate("0", (x, 2), ha="center", va="bottom", color=TEXT_2, fontsize=7)
+    for method in methods:  # legend entries, in the fixed method order
+        ax.bar([0], [0], width=0, color=COLORS[method], label=method)
     ax.set_xticks(range(len(conditions)), [LABELS[c] for c in conditions], color=TEXT)
     ax.set_ylim(0, 105)
     ax.set_ylabel("success rate (%)", color=TEXT_2)
@@ -143,7 +140,7 @@ def placement_error(rows, path: Path) -> None:
             errors[method_name(r)].append(1000 * r["outcome"]["placement_error"])
     methods = [m for m in METHOD_ORDER if errors.get(m)]
 
-    fig, ax = plt.subplots(figsize=(9, 3.8), dpi=150)
+    fig, ax = plt.subplots(figsize=(10, 4.2), dpi=150)
     jitter = random.Random(0)
     for i, method in enumerate(methods):
         values = sorted(errors[method])
@@ -161,7 +158,7 @@ def placement_error(rows, path: Path) -> None:
         va="bottom",
     )
     ticks = [
-        f"{m}\nn={len(errors[m])}, median {statistics.median(errors[m]):.1f} mm" for m in methods
+        f"{m}\nn={len(errors[m])}\nmedian {statistics.median(errors[m]):.1f} mm" for m in methods
     ]
     ax.set_xticks(range(len(methods)), ticks, color=TEXT)
     ax.set_xlim(-0.5, len(methods) - 0.2)

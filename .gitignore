@@ -18,6 +18,8 @@ runs/
 outputs/
 *.gif
 *.mp4
+# ...except the few replays chosen for the README (each under 1 MB).
+!media/*.gif
 
 # Editors and OS
 .vscode/
