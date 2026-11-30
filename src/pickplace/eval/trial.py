@@ -44,10 +44,11 @@ def run_trial(
     step_budget: int = DEFAULT_STEP_BUDGET,
     hal: RobotHAL | None = None,
     perception: Perception | None = None,
+    description: str = "",
 ) -> TrialResult:
     backend.reset()
     start = {name: state.pose for name, state in backend.object_states().items()}
-    task = Task.from_scene(scene, step_budget)
+    task = Task.from_scene(scene, step_budget, description)
     actions = Actions(hal or backend, perception or backend, task)
 
     budget_exhausted = False

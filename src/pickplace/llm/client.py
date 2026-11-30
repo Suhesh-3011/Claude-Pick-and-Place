@@ -159,9 +159,8 @@ class ScriptedPolicy:
             tool, arguments = sequence[index]
             return [Block("text", text=f"Step {n + 1}: {tool}.")] + self._call(tool, **arguments)
         last = results[-1]
-        return self._call(
-            "finish", success=bool(last.get("within_tolerance")), note="scripted mock policy"
-        )
+        placed = last.get("within_tolerance") or self.task.target in last.get("objects_in_zone", [])
+        return self._call("finish", success=bool(placed), note="scripted mock policy")
 
     def _own_grasp(self, detection_result: dict[str, Any]) -> dict[str, Any]:
         target = next(o for o in detection_result["objects"] if o["name"] == self.task.target)

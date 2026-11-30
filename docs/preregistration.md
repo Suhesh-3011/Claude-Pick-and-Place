@@ -80,4 +80,11 @@ Hard cap $10 (also set in the API console). Buckets: dev $1.00, haiku $3.50, son
 
 ## Amendments
 
-None.
+### Amendment 1 (Nov 30, 2026, about 14:00 IST): three exploratory experiments
+
+Made while the pre-registered run was in progress. At that time the user had seen the console lines of all E1 Haiku trials and of the first few E2 Haiku trials; Claude had seen only the first seven E2 lines the user pasted. No Sonnet experiment trial and no E3, E4 or E5 trial had run. Nothing in sections 1 to 9 changes: the pre-registered hypotheses, trials and analyses stay exactly as frozen. The experiments below are exploratory, analysed with uncorrected tests, and reported in their own section, after the pre-registered results.
+
+- **E2X (Sonnet on all of E2):** Sonnet C-high on the E2 scenes with seeds 20-49 (90 trials), so that Sonnet covers the same 150 fault scenes as Haiku and the baselines. Purpose: a better-powered Sonnet comparison on fault recovery than the 60-trial subset. Because it was decided after E2 results began to appear, it is exploratory.
+- **E6 (target described in words):** C-high on Haiku, clutter 3 and 6, 75 scenes each (seeds from 200 upward whose target has an unambiguous description, `src/pickplace/language.py`). The task names no object; it describes the target by position, for example "the cube closest to the robot" or "the object furthest to the left", never by colour, and the target must win its description by at least 2 cm. In these trials `verify` reports which objects are in the zone instead of reporting on the target. Purpose: a task the scripted pipeline cannot do without new code for every kind of description. No baseline runs; the result is the success rate and the wrong-target rate.
+- **E7 (one added motion rule):** C-high on Haiku with one sentence added to the system prompt (lift straight up after grasping before moving sideways; lower straight down before releasing), on E1's scenes at clutter 3 and 6 (200 trials). Compared, paired by scene, with C-high in E1 on success and on moving another object more than 1 cm. Purpose: test a fix for the failure seen in the pilot.
+- **Budget:** $1.50 moved from the haiku bucket (now $2.00) to the sonnet bucket (now $5.50); total cap unchanged at $10. Estimated extra cost: E2X about $1.60-2.40, E6 about $0.15, E7 about $0.20.

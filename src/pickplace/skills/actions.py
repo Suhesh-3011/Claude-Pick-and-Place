@@ -54,6 +54,15 @@ class Actions:
         self._detections: dict[str, Detection] | None = None
 
     @property
+    def task(self) -> Task:
+        return self._task
+
+    @property
+    def detections(self) -> tuple[Detection, ...]:
+        """What the most recent detect or verify reported."""
+        return tuple(self._detections.values()) if self._detections else ()
+
+    @property
     def steps(self) -> tuple[Step, ...]:
         return tuple(self._steps)
 

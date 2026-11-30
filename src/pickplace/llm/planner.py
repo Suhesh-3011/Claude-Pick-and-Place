@@ -50,6 +50,24 @@ within {tolerance:.3f} m of the zone centre, resting on the table.
 Table height: z = {table_height:.3f}.
 Step budget: {step_budget} steps."""
 
+LANGUAGE_TEMPLATE = """Task: move {description} into the target zone.
+You are not told its name: work out which object is meant from what detect reports.
+Distances are measured on the table plane (x, y). Left and right are as seen from the
+robot base looking along +x: left is +y, right is -y. In this task, verify reports
+which objects are in the zone instead of reporting on the target.
+Zone centre: x = {zone_x:.3f}, y = {zone_y:.3f}. It counts if the object's centre ends up
+within {tolerance:.3f} m of the zone centre, resting on the table.
+Table height: z = {table_height:.3f}.
+Step budget: {step_budget} steps."""
+
+# Exploratory E7: one added rule, aimed at the failure seen in the pilot (moving
+# sideways straight after a grasp and dragging the object through clutter).
+LIFT_RULE = """Motion rule: after grasping, first lift straight up (same x and y) to a safe
+height before moving sideways, and before releasing, lower straight down from above
+the release point."""
+
+CLAUDE_METHODS = ("C-high", "C-low", "C-high-lift")
+
 DEFAULT_MAX_TURNS = 30
 DEFAULT_MAX_TOKENS = 1024
 # Upper limit on what one trial may cost, per model. Set well above the
@@ -112,14 +130,13 @@ class ClaudePlanner:
         self.model = model
         self.ledger = ledger
         self.bucket = bucket
-        if name not in ("C-high", "C-low"):
+        if name not in CLAUDE_METHODS:
             raise ValueError(f"unknown Claude method {name!r}")
         self.name = name
-        self.tools = HIGH_LEVEL_TOOLS if name == "C-high" else LOW_LEVEL_TOOLS
+        self.tools = LOW_LEVEL_TOOLS if name == "C-low" else HIGH_LEVEL_TOOLS
         self.allowed = frozenset(t["name"] for t in self.tools)
-        self.system = (
-            SYSTEM_PROMPT if name == "C-high" else SYSTEM_PROMPT + "\n\n" + LOW_LEVEL_PROMPT
-        )
+        extra = {"C-high": "", "C-low": LOW_LEVEL_PROMPT, "C-high-lift": LIFT_RULE}[name]
+        self.system = SYSTEM_PROMPT + ("\n\n" + extra if extra else "")
         self.max_turns = max_turns
         self.max_tokens = max_tokens
         self.trial_cap = trial_cap if trial_cap is not None else DEFAULT_TRIAL_CAP[model]
@@ -147,7 +164,8 @@ class ClaudePlanner:
         self.ledger.reserve(self.bucket, self.trial_cap)
         record = self.record = TrialRecord(self.model, prompt_version(self.system, self.tools))
         started = time.perf_counter()
-        first = TASK_TEMPLATE.format(**task.__dict__)
+        template = LANGUAGE_TEMPLATE if task.description else TASK_TEMPLATE
+        first = template.format(**task.__dict__)
         messages: list[dict[str, Any]] = [{"role": "user", "content": first}]
         record.events.append({"type": "task", "text": first})
         nudged = False
