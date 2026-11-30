@@ -64,6 +64,16 @@ def prompt_version(system: str, tools: list[dict[str, Any]]) -> str:
     return hashlib.sha256(blob.encode()).hexdigest()[:12]
 
 
+# No extended thinking for any model (pre-registration, section 3). Haiku 5.5 does
+# not think unless asked, so it gets no setting (as in the pilot). Sonnet 5.5
+# cannot turn thinking fully off: "between_tools" is the API's off setting for it.
+# It then does not think before responding, but the short updates it writes
+# between tool calls come back as thinking blocks, which are kept and sent back.
+THINKING: dict[str, dict[str, Any]] = {
+    "claude-sonnet-5-5": {"thinking": {"type": "between_tools"}},
+}
+
+
 class MessagesClient(Protocol):
     def create(self, **request: Any) -> Any: ...
 
@@ -123,8 +133,7 @@ class ClaudePlanner:
         return {
             "model": self.model,
             "max_tokens": self.max_tokens,
-            # Same setting for every model: no extended thinking (pre-registration, section 3).
-            "thinking": {"type": "disabled"},
+            **THINKING.get(self.model, {}),
             "system": [
                 {"type": "text", "text": self.system, "cache_control": {"type": "ephemeral"}}
             ],
