@@ -35,8 +35,8 @@ TOTAL_CAP = 10.00
 # sonnet for the exploratory Sonnet fault extension; Haiku's measured cost
 # leaves it far below its new cap.
 DEFAULT_BUCKETS: dict[str, float] = {
-    "dev": 1.00,  # development and the pilot, Haiku
-    "haiku": 2.00,  # experiments E1 to E5, E6 and E7 on Haiku
+    "dev": 0.50,  # development and the pilot, Haiku (amendment 4: -$0.50)
+    "haiku": 2.50,  # E1 to E5, E6, E7, E7F, E8 on Haiku (amendment 4: +$0.50)
     "sonnet": 6.50,  # Sonnet subset and E2 extension (amendment 2: +$1.00)
     "reserve": 0.50,  # reruns after infrastructure failures (amendment 2: -$1.00)
 }

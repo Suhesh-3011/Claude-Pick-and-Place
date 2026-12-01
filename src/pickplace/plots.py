@@ -136,7 +136,11 @@ def fault_recovery(rows, path: Path) -> None:
     order = ["B1", "B2", "C-high (Haiku)", "C-high-regrasp (Haiku)", "C-high (Sonnet)"]
     cells: dict[tuple[str, str], list[bool]] = defaultdict(list)
     for r in rows:
-        if r["spec"]["condition"] in FAULTS and r["spec"]["repeat"] == 0:
+        if (
+            r["spec"]["condition"] in FAULTS
+            and r["spec"]["repeat"] == 0
+            and r["spec"]["seed"] < 500
+        ):
             cells[(r["spec"]["condition"], method_name(r))].append(success(r))
     methods = [m for m in order if any(k[1] == m for k in cells)]
     if "C-high-regrasp (Haiku)" not in methods:
