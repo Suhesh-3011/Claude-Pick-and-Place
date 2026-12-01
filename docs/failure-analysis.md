@@ -1,6 +1,6 @@
 # Failure analysis
 
-Status: **complete (Dec 1, 2026).** The pre-registered results come first; the exploratory experiments (amendments 1 and 3) are in their own section at the end.
+Status: **complete (Dec 1, 2026).** The pre-registered results come first; the exploratory experiments (amendments 1, 3 and 4) are in their own section at the end.
 
 All numbers here come from the result files of the frozen pre-registered run (2,190 trials) and can be regenerated with `python -m pickplace.analysis` and `python -m pickplace.digest`. "Haiku" and "Sonnet" mean the C-high method on Claude Haiku 5.5 and Claude Sonnet 5.5 unless C-low is named.
 
@@ -120,7 +120,7 @@ Every Claude trial's full transcript is saved, and every failed, false-success o
 
 ## Exploratory experiments
 
-These were added after the pre-registration was frozen (amendments 1 and 3), use uncorrected tests and should be read as follow-ups, not confirmations.
+These were added after the pre-registration was frozen (amendments 1, 3 and 4) and are reported apart from the pre-registered results. E8 is the exception that was registered in full before it ran; the others use uncorrected tests and should be read as follow-ups.
 
 ### E7F: telling Haiku about its habit
 
@@ -135,13 +135,25 @@ Haiku ran the 150 E2 fault scenes again with one paragraph added to its system p
 
 The rule fixed 24 scenes and lost 1 (exact McNemar p < 0.001). Haiku followed it every time: in no trial did it grasp again with a closed gripper (37 of 150 trials had done so without the rule). Cost and steps were unchanged (about $0.002 and a median of 20 steps per trial). Haiku with the rule now matches Sonnet on these scenes at about a fifteenth of the price, and comes within 2 scenes of the scripted B2.
 
-The caveat matters: the rule was written after reading these failures and was tested on the same scenes. It shows that the diagnosis was right, because fixing that one habit removed almost all the failures, not that the rule would help as much on different faults.
+The caveat matters: the rule was written after reading these failures and was tested on the same scenes. That is why E8 tested it again on new scenes (next section).
 
 The remaining failures:
 
 - **Wrong-pose seed 28** (failed by both Haiku with the rule and Sonnet): the first, deliberately misplaced descent knocked the cylinder onto its side. A top-down grasp cannot take a lying cylinder, and every attempt pushed it further until it was out of the arm's reach. Both Claude methods recognised what was happening and stopped with `success: false`. B2 succeeded on this scene with what looks like the same first steps; we did not find out why its first descent did not tip the cylinder.
 - **Slip seed 26** (Haiku with the rule): after the slip, Claude re-grasped and carried the cylinder to the zone, but it came to rest 40 mm from the centre after release, with too few steps left for another try.
 - **Wrong-pose seed 29** (Sonnet): the same tipping as seed 28; the cylinder rolled off the table.
+
+### E8: the same rule on new scenes
+
+E7F could not show that the rule generalises, because it was tested on the scenes it was written from. E8 tested the unchanged rule on 100 scenes never used before (seeds 500-549, with the target moved after detection or a wrong first pose), with all four methods on every scene and the hypothesis and test registered before any trial ran (amendment 4).
+
+| Fault | B1 | B2 | Haiku | Haiku with the rule |
+|---|---|---|---|---|
+| Target moved after the first detection | 0/50 | 50/50 | 38/50 | 50/50 |
+| First reported pose 4 cm off | 1/50 | 48/50 | 40/50 | 50/50 |
+| **Both** | **1/100** | **98/100** | **78/100** | **100/100** |
+
+The registered hypothesis holds: with the rule, Haiku succeeded on 22 scenes where it failed without it, and failed on none where it had succeeded (exact McNemar p < 0.001). Every one of plain Haiku's 22 failures involved grasping again with a closed gripper; with the rule, no trial did. Against B2 the rule version is 100 to 98, which is within chance (p = 0.5). Cost per trial was about $0.0017 with the rule and $0.0019 without.
 
 ### E7: lifting first, on the standard task
 

@@ -344,7 +344,7 @@ def exploratory_report(rows: list[Row]) -> str:
     new = [r for r in rows if r["spec"]["seed"] >= 500 and r["spec"]["repeat"] == 0]
     if any(r["spec"]["method"] == "C-high-regrasp" for r in new):
         out += [
-            "### E8: the gripper rule on 50 new scenes (registered before running)",
+            "### E8: the gripper rule on 100 new scenes (seeds 500-549, two faults; registered before running)",
             "",
             summary_table(new, lambda r: f"{r['spec']['condition']} / {method_name(r)}"),
             "",
