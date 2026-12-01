@@ -1,6 +1,6 @@
 # Results
 
-2190 pre-registered trials, 590 exploratory trials (reported last).
+2190 pre-registered trials, 990 exploratory trials (reported last).
 
 ## Standard condition (E1, E3)
 
@@ -158,18 +158,36 @@ All three repeats agree on 30/30 (100%, 89-100) scenes.
 | success | 150 | 148 | 125 | 24 | 1 | 0.0000 |
 | another object moved > 1 cm | 150 | 4 | 11 | 2 | 9 | 0.0654 |
 
+### E8: the gripper rule on 100 new scenes (seeds 500-549, two faults; registered before running)
+
+| Group | Success (95% CI) | Clean success | False successes | Median error (mm) | Median steps | Cost per trial | Cost per success |
+|---|---|---|---|---|---|---|---|
+| fault_moved / B1 | 0/50 (0%, 0-7) | 0/50 (0%, 0-7) | 50 | - | 10 | $0.0000 | - |
+| fault_moved / B2 | 50/50 (100%, 93-100) | 48/50 (96%, 87-99) | 0 | 2.0 | 18 | $0.0000 | $0.0000 |
+| fault_moved / C-high (Haiku) | 38/50 (76%, 63-86) | 35/50 (70%, 56-81) | 1 | 2.0 | 18 | $0.0020 | $0.0026 |
+| fault_moved / C-high-regrasp (Haiku) | 50/50 (100%, 93-100) | 48/50 (96%, 87-99) | 0 | 3.0 | 18 | $0.0017 | $0.0017 |
+| fault_wrong_pose / B1 | 1/50 (2%, 0-10) | 1/50 (2%, 0-10) | 49 | 2.7 | 10 | $0.0000 | $0.0000 |
+| fault_wrong_pose / B2 | 48/50 (96%, 87-99) | 48/50 (96%, 87-99) | 0 | 2.0 | 18 | $0.0000 | $0.0000 |
+| fault_wrong_pose / C-high (Haiku) | 40/50 (80%, 67-89) | 39/50 (78%, 65-87) | 0 | 2.1 | 17 | $0.0018 | $0.0023 |
+| fault_wrong_pose / C-high-regrasp (Haiku) | 50/50 (100%, 93-100) | 50/50 (100%, 93-100) | 0 | 2.4 | 20 | $0.0017 | $0.0017 |
+
+| Comparison (both faults) | Pairs | First | Second | Only first | Only second | p (exact McNemar) |
+|---|---|---|---|---|---|---|
+| C-high-regrasp vs C-high | 100 | 100 | 78 | 22 | 0 | 0.0000 |
+| C-high-regrasp vs B2 | 100 | 100 | 98 | 2 | 0 | 0.5000 |
+
 ### E2X: Sonnet on all E2 fault scenes (seeds 0-49; 20-49 added by amendment 1)
 
 | Group | Success (95% CI) | Clean success | False successes | Median error (mm) | Median steps | Cost per trial | Cost per success |
 |---|---|---|---|---|---|---|---|
-| fault_moved / B2 | 50/50 (100%, 93-100) | 48/50 (96%, 87-99) | 0 | 2.0 | 18 | $0.0000 | $0.0000 |
-| fault_moved / C-high (Haiku) | 35/50 (70%, 56-81) | 33/50 (66%, 52-78) | 0 | 2.3 | 17 | $0.0019 | $0.0027 |
+| fault_moved / B2 | 100/100 (100%, 96-100) | 96/100 (96%, 90-98) | 0 | 2.0 | 18 | $0.0000 | $0.0000 |
+| fault_moved / C-high (Haiku) | 73/100 (73%, 64-81) | 68/100 (68%, 58-76) | 1 | 2.1 | 17 | $0.0019 | $0.0027 |
 | fault_moved / C-high (Sonnet) | 50/50 (100%, 93-100) | 47/50 (94%, 84-98) | 0 | 2.0 | 17 | $0.0253 | $0.0253 |
 | fault_slip / B2 | 50/50 (100%, 93-100) | 50/50 (100%, 93-100) | 0 | 2.4 | 22 | $0.0000 | $0.0000 |
 | fault_slip / C-high (Haiku) | 50/50 (100%, 93-100) | 47/50 (94%, 84-98) | 0 | 3.0 | 21 | $0.0021 | $0.0021 |
 | fault_slip / C-high (Sonnet) | 50/50 (100%, 93-100) | 50/50 (100%, 93-100) | 0 | 1.9 | 23 | $0.0353 | $0.0353 |
-| fault_wrong_pose / B2 | 50/50 (100%, 93-100) | 50/50 (100%, 93-100) | 0 | 2.4 | 18 | $0.0000 | $0.0000 |
-| fault_wrong_pose / C-high (Haiku) | 40/50 (80%, 67-89) | 38/50 (76%, 63-86) | 0 | 2.3 | 17 | $0.0018 | $0.0023 |
+| fault_wrong_pose / B2 | 98/100 (98%, 93-99) | 98/100 (98%, 93-99) | 0 | 2.2 | 18 | $0.0000 | $0.0000 |
+| fault_wrong_pose / C-high (Haiku) | 80/100 (80%, 71-87) | 77/100 (77%, 68-84) | 0 | 2.2 | 17 | $0.0018 | $0.0023 |
 | fault_wrong_pose / C-high (Sonnet) | 48/50 (96%, 87-99) | 47/50 (94%, 84-98) | 0 | 2.2 | 17 | $0.0255 | $0.0266 |
 
 | Comparison (all faults) | Pairs | First | Second | Only first | Only second | p (uncorrected) |
@@ -177,4 +195,4 @@ All three repeats agree on 30/30 (100%, 89-100) scenes.
 | Sonnet vs Haiku | 150 | 148 | 125 | 23 | 0 | 0.0000 |
 | Sonnet vs B2 | 150 | 148 | 150 | 0 | 2 | 0.5000 |
 
-Total Claude cost in these results: $7.3744.
+Total Claude cost in these results: $7.7317.

@@ -2,14 +2,14 @@
 
 Can a language model plan robot manipulation as well as a classical pipeline, and where does it break? This project puts Claude in charge of a simulated Franka Panda arm through a small set of tools and compares it, on identical scenes, with a scripted inverse-kinematics baseline.
 
-> **Status (Dec 1, 2026):** 2,780 trials done: 2,190 pre-registered, run after the pre-registration ([docs/preregistration.md](docs/preregistration.md)) was frozen, and 590 exploratory, added by dated amendments and reported separately. One more check (E8, the fix on new scenes) is registered and running. Total API cost so far $7.46. Every number below comes from the saved result files.
+> **Status (Dec 1, 2026): complete.** 3,180 trials: 2,190 pre-registered, run after the pre-registration ([docs/preregistration.md](docs/preregistration.md)) was frozen, and 990 exploratory, added by dated amendments and reported separately. Total API cost $7.82. Every number below comes from the saved result files.
 
 ## Key findings
 
 - **Standard pick-and-place is solved by everything.** Claude Haiku and both scripted baselines placed the target in all 300 standard scenes, Claude Sonnet in all 30 it ran.
 - **When something goes wrong mid-task, Claude recovers; the open-loop script does not.** Under injected faults Haiku recovered in 125 of 150 scenes, the scripted pipeline without checks in 2. A scripted retry loop still did best (150 of 150).
 - **Haiku's failures come from one habit.** In 23 of its 25 failed fault scenes it grasped again without reopening the gripper, so the closed fingers pushed the target away. Sonnet always reopened (148 of 150).
-- **One sentence in the prompt fixed it.** Told to reopen and lift after an empty grasp, Haiku recovered in 148 of 150 scenes: Sonnet's level at about a fifteenth of the cost. (Tested on the scenes the rule was written from; the test on new scenes is E8.)
+- **One sentence in the prompt fixed it, including on scenes it had never seen.** Told to reopen and lift after an empty grasp, Haiku recovered in 148 of 150 of the original fault scenes, Sonnet's level at about a fifteenth of the cost. On 100 new scenes, with the test registered before running, it recovered in all 100, against 78 without the rule (p < 0.001) and 98 for the scripted retry loop.
 - **Claude is honest about failure,** with 4 false claims of success in 990 trials against 189 in 600 for the script without checks. And it handles targets described in words ("the cube closest to the robot", 149 of 150), which the scripted pipeline cannot do at all.
 
 | Haiku, target moved after detection: grasps again with a closed gripper and fails | Sonnet, same scene: reopens, lifts, re-detects and succeeds |
@@ -89,10 +89,11 @@ Other findings (descriptive):
 
 ### Exploratory experiments
 
-Added after the freeze by dated amendments 1 and 3 ([docs/preregistration.md](docs/preregistration.md)), analysed with uncorrected tests, and kept apart from the results above. E7F was designed after seeing E2's failures and was tested on the same scenes, so it shows that the fix works for the failures it was written for, not that it generalises.
+Added after the freeze by dated amendments 1, 3 and 4 ([docs/preregistration.md](docs/preregistration.md)) and kept apart from the results above. E7F was designed after seeing E2's failures and tested on the same scenes; E8 then tested the unchanged rule on 100 new scenes, with its hypothesis and test registered before it ran.
 
 | Experiment | Result |
 |---|---|
+| **E8**: the same rule on 100 new scenes (seeds never used before; target moved or wrong first pose), registered before running | **100/100**, against 78/100 for plain Haiku on the same scenes (22 scenes fixed, none lost; exact McNemar p < 0.001) and 98/100 for B2. All 22 plain-Haiku failures involved grasping again with a closed gripper; with the rule, no trial did |
 | **E7F**: Haiku with a gripper rule in the prompt (after an empty grasp, open and lift before anything else) on E2's 150 fault scenes | **148/150**, against 125/150 without the rule (24 scenes fixed, 1 lost; exact McNemar p < 0.001). Haiku never again grasped with a closed gripper (0 of 150 trials, against 37 of 150 without the rule). Same cost per trial, about $0.002 |
 | **E2X**: Sonnet on all 150 fault scenes (90 added to its 60) | **148/150**, against Haiku 125/150 (p < 0.001) and B2 150/150 (p = 0.5). About $0.025 to $0.035 per trial, 13 to 17 times Haiku's cost |
 | **E7**: Haiku with a lift-first rule on E1's 200 scenes at clutter 3 and 6 | Success unchanged (200/200 both), but **no object disturbed** (0/200, against 9/200; p = 0.004). Slightly less precise (median 2.9 mm against 2.5 mm) |
@@ -204,6 +205,6 @@ These are fixed by the design and will be restated next to the results:
 - The faults are injected at fixed points of the task, and each trial has at most one.
 - The comparison with a larger Claude model uses a small paired sample. It shows direction, it is not a powered test.
 - The task is easy: every method succeeds on it, and all placements land far inside the 20 mm tolerance, so it cannot separate the methods on precision.
-- The prompt rules of E7 and E7F were written after seeing the failures and tested on the same scenes. A fresh set of scenes would be needed to show that they generalise.
+- The gripper rule was confirmed on new scenes (E8), but only for the two fault types it was written for; the lift-first rule (E7) was tested only on the scenes that motivated it.
 - E6's descriptions are spatial only (nearest, furthest, left, right), chosen so the referent is never ambiguous; real instructions are messier.
 - Replays on a different operating system can diverge when an object tumbles, because small floating-point differences grow; the replay tool checks the end state and warns when it does not match.
