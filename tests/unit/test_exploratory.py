@@ -38,8 +38,8 @@ def test_closest_description_has_a_margin():
 
 
 def test_exploratory_trial_counts():
-    assert count(HAIKU, EXPLORATORY) == {"E2X": 0, "E6": 150, "E7": 200, "E7F": 150}
-    assert count(SONNET, EXPLORATORY) == {"E2X": 90, "E6": 0, "E7": 0, "E7F": 0}
+    assert count(HAIKU, EXPLORATORY) == {"E2X": 0, "E6": 150, "E7": 200, "E7F": 150, "E8": 200}
+    assert count(SONNET, EXPLORATORY) == {"E2X": 90, "E6": 0, "E7": 0, "E7F": 0, "E8": 0}
     e2x = {(s.seed, s.condition) for s in experiment_specs("E2X", SONNET)}
     e2 = {(s.seed, s.condition) for s in experiment_specs("E2", SONNET)}
     assert not e2x & e2  # E2X adds new scenes only
@@ -87,3 +87,19 @@ def test_regrasp_variant_adds_both_rules(tmp_path):
     assert rules.system.startswith(plain.system)
     assert "open the gripper" in rules.system and "lift straight up" in rules.system
     assert {s.method for s in experiment_specs("E7F", HAIKU)} == {"C-high-regrasp"}
+
+
+def test_e8_uses_only_new_scenes_and_pairs_both_methods():
+    from pickplace.experiments import PREREGISTERED
+
+    e8 = experiment_specs("E8", HAIKU)
+    old = {
+        s.seed
+        for name in PREREGISTERED + ("E2X", "E6", "E7", "E7F")
+        for model in (HAIKU, SONNET)
+        for s in experiment_specs(name, model)
+    }
+    assert not {s.seed for s in e8} & old
+    scenes = {(s.seed, s.condition) for s in e8}
+    for method in ("C-high", "C-high-regrasp", "B1", "B2"):
+        assert {(s.seed, s.condition) for s in e8 if s.method == method} == scenes

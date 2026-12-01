@@ -87,14 +87,15 @@ def test_ledger_charges_persist_across_reopening(tmp_path):
 
 
 def test_ledger_refuses_a_trial_that_might_not_fit(ledger):
-    ledger.spent["dev"] = 0.98
+    ledger.spent["dev"] = DEFAULT_BUCKETS["dev"] - 0.02
     with pytest.raises(BudgetRefused):
         ledger.reserve("dev", trial_cap=0.05)
     ledger.reserve("dev", trial_cap=0.02)
 
 
 def test_total_cap_binds_even_when_the_bucket_has_room(ledger):
-    ledger.spent = {"haiku": 3.5, "sonnet": 4.0, "reserve": 1.5, "dev": 0.99}
+    ledger.spent = {**DEFAULT_BUCKETS}
+    ledger.spent["dev"] -= 0.01
     assert ledger.remaining("dev") == pytest.approx(0.01)
     with pytest.raises(BudgetRefused):
         ledger.reserve("dev", 0.05)

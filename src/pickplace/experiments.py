@@ -36,9 +36,22 @@ PLAN = {
     # E7F (amendment 3, revised before any E7F trial ran): rules aimed at the E2 failure
     # (reopen and lift after an empty grasp; lift first after grasping) on E2's fault scenes.
     "E7F": (FAULTS, "C-high-regrasp", (), (3,), range(50), (), 1),
+    # E8 (amendment 4, registered before any E8 trial ran): the E7F rule on 50 new
+    # scenes (seeds 500-549, never used before) for the two faults where Haiku failed,
+    # with plain C-high and the baselines on the same scenes for comparison.
+    "E8": (
+        ("fault_moved", "fault_wrong_pose"),
+        ("C-high", "C-high-regrasp"),
+        ("B1", "B2"),
+        (3,),
+        range(500, 550),
+        (),
+        1,
+    ),
 }
 PREREGISTERED = ("E1", "E2", "E3", "E4", "E5")
-EXPLORATORY = ("E2X", "E6", "E7", "E7F")
+EXPLORATORY = ("E2X", "E6", "E7", "E7F", "E8")
+NEW_SCENE_SEEDS = range(500, 550)  # E8
 LANGUAGE_PER_CLUTTER = 75
 LANGUAGE_FIRST_SEED = 200
 
@@ -73,6 +86,7 @@ def experiment_specs(experiment: str, model: str) -> list[TrialSpec]:
             for seed in language_seeds(clutter)
         ]
     conditions, claude, baselines, clutters, haiku_seeds, sonnet_seeds, repeats = PLAN[experiment]
+    methods = (claude,) if isinstance(claude, str) else claude
     seeds = haiku_seeds if model == HAIKU else sonnet_seeds
     reps = [0] if repeats == 1 else list(range(1, repeats + 1))
     specs = []
@@ -81,7 +95,11 @@ def experiment_specs(experiment: str, model: str) -> list[TrialSpec]:
             for seed in seeds:
                 if model == HAIKU:  # baselines once, with the main run
                     specs += [TrialSpec(b, seed, clutter, condition) for b in baselines]
-                specs += [TrialSpec(claude, seed, clutter, condition, r, model) for r in reps]
+                specs += [
+                    TrialSpec(method, seed, clutter, condition, r, model)
+                    for method in methods
+                    for r in reps
+                ]
     return specs
 
 

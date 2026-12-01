@@ -89,6 +89,7 @@ def exploratory(row: Row) -> bool:
         s["condition"] == "language"
         or s["method"] in ("C-high-lift", "C-high-regrasp")
         or (s.get("model") == SONNET and s["condition"] in FAULTS and s["seed"] >= 20)
+        or s["seed"] >= 500  # E8, new scenes
     )
 
 
@@ -307,11 +308,17 @@ def exploratory_report(rows: list[Row]) -> str:
             )
         out.append("")
 
-    # E7F: the lift rule on E2's fault scenes, against plain C-high in E2.
-    lift_faults = [r for r in where(method="C-high-regrasp") if r["spec"]["condition"] in FAULTS]
+    # E7F: the gripper rule on E2's fault scenes, against plain C-high in E2.
+    lift_faults = [
+        r
+        for r in where(method="C-high-regrasp")
+        if r["spec"]["condition"] in FAULTS and r["spec"]["seed"] < 500
+    ]
     if lift_faults:
         plain_faults = [
-            r for r in where(method="C-high", model=HAIKU) if r["spec"]["condition"] in FAULTS
+            r
+            for r in where(method="C-high", model=HAIKU)
+            if r["spec"]["condition"] in FAULTS and r["spec"]["seed"] < 500
         ]
         out += [
             "### E7F: gripper rules on E2's fault scenes (Haiku; decided after seeing E2)",
@@ -327,6 +334,30 @@ def exploratory_report(rows: list[Row]) -> str:
         ]
         for name, outcome in (("success", success), ("another object moved > 1 cm", disturbed)):
             t = paired(lift_faults, plain_faults, outcome)
+            out.append(
+                f"| {name} | {t['pairs']} | {t['a']} | {t['b']} | {t['only_a']} | {t['only_b']} "
+                f"| {t['p']:.4f} |"
+            )
+        out.append("")
+
+    # E8: the same rule on 50 new scenes, registered before running (amendment 4).
+    new = [r for r in rows if r["spec"]["seed"] >= 500 and r["spec"]["repeat"] == 0]
+    if any(r["spec"]["method"] == "C-high-regrasp" for r in new):
+        out += [
+            "### E8: the gripper rule on 50 new scenes (registered before running)",
+            "",
+            summary_table(new, lambda r: f"{r['spec']['condition']} / {method_name(r)}"),
+            "",
+            "| Comparison (both faults) | Pairs | First | Second | Only first | Only second "
+            "| p (exact McNemar) |",
+            "|---|---|---|---|---|---|---|",
+        ]
+        regrasp = [r for r in new if r["spec"]["method"] == "C-high-regrasp"]
+        for name, other in (
+            ("C-high-regrasp vs C-high", [r for r in new if r["spec"]["method"] == "C-high"]),
+            ("C-high-regrasp vs B2", [r for r in new if r["spec"]["method"] == "B2"]),
+        ):
+            t = paired(regrasp, other, success)
             out.append(
                 f"| {name} | {t['pairs']} | {t['a']} | {t['b']} | {t['only_a']} | {t['only_b']} "
                 f"| {t['p']:.4f} |"
