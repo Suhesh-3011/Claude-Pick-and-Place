@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pickplace"
-version = "0.1.0"
+version = "1.0.0"
 description = "Claude as a robot planner for pick-and-place, compared against a classical baseline in MuJoCo."
 readme = "README.md"
 requires-python = ">=3.11"
