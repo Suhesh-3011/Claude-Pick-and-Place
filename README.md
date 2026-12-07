@@ -144,6 +144,7 @@ The scene command prints one generated scene as JSON; the same seed always gives
 
 ```bat
 scripts\run_all.bat
+scripts\run_extra.bat
 python -m pickplace.analysis runs/experiments > results.md
 python -m pip install -e ".[media]"
 python -m pickplace.plots runs/experiments --out media
@@ -151,7 +152,9 @@ python -m pickplace.digest runs/experiments > digest.md
 python -m pickplace.sim.replay runs/experiments/results/<trial id>.json
 ```
 
-`run_all.bat` runs every pre-registered experiment and can be stopped and restarted without repeating or re-paying for a finished trial. Every Claude trial is saved with its full transcript, so the tables can be re-checked and any trial replayed as a GIF without calling the API again.
+On Linux or macOS use `scripts/run_all.sh` and `scripts/run_extra.sh` instead of the `.bat` files. `requirements-lock.txt` lists the exact package versions the results were produced with.
+
+`run_all.bat` runs every pre-registered experiment and `run_extra.bat` every exploratory one; both can be stopped and restarted without repeating or re-paying for a finished trial. Every Claude trial is saved with its full transcript, so the tables can be re-checked and any trial replayed as a GIF without calling the API again.
 
 ## How Claude is used
 

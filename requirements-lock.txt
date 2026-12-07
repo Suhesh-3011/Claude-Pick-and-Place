@@ -1,0 +1,38 @@
+# Exact versions used for the results in this repository.
+#
+# Experiment runs: Windows 11, Python 3.11.9, installed with
+#   pip install -e ".[dev,sim,claude]"   (Nov 29, 2026)
+# Figures, GIF replays and analysis: Linux, Python 3.11, with the [media] extra.
+#
+# To reproduce exactly:  pip install -r requirements-lock.txt && pip install -e . --no-deps
+
+# simulator
+mujoco==4.0.1
+mujoco-core==4.0.1
+numpy==2.4.6
+glfw==2.11.0
+pyopengl==3.1.10
+
+# Claude API client
+anthropic==2.14.0
+anyio==4.16.0
+docstring-parser==0.18.0
+h11==0.16.0
+httpcore2==2.16.2
+httpx2==2.16.2
+idna==3.20
+jiter==0.19.0
+pydantic==2.14.4
+pydantic-core==2.50.5
+sniffio==1.3.1
+typing-extensions==4.16.0
+typing-inspection==0.4.5
+annotated-types==0.8.0
+
+# development
+pytest==9.2.0
+ruff==0.17.6
+
+# figures and GIFs ([media] extra)
+matplotlib==3.11.2
+pillow==13.0.0
